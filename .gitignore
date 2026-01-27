@@ -1,0 +1,12 @@
+#environment files and python internals
+*.pyc
+__pycache__/
+db.sqlite3
+/media
+/static
+.env
+.venv
+venv/
+env/
+.DS_Store
+.vscode/settings.json

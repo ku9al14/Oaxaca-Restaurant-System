@@ -1,0 +1,25 @@
+[
+{
+  "model": "base.category",
+  "pk": 1,
+  "fields": {
+    "name": "Drinks"
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 1,
+  "fields": {
+    "name": "Cola Zero",
+    "description": "Good old diet coke",
+    "price": "2.00",
+    "category": 1,
+    "image": "",
+    "calories": 5,
+    "is_vegetarian": true,
+    "is_vegan": true,
+    "is_gluten_free": false,
+    "allergens": []
+  }
+}
+]

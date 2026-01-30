@@ -17,3 +17,8 @@ sample json format for a single menu item:
     "is_vegetarian": false
   }
 ]
+
+to run the backend run these commands
+1) python manage.py migrate
+2) python manage.py loaddata data.json
+3) python manage.py createsuperuser

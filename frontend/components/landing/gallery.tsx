@@ -1,26 +1,24 @@
-import Image from "next/image"
+import { ConnoisseurStackInteractor } from "@/components/ui/connoisseur-stack-interactor"
 
-const galleryImages = [
+const galleryItems = [
   {
-    src: "/gallery/mexican-cuisine-europe-scaled.png",
-    alt: "Burrito bowl with fresh ingredients",
-    className: "col-span-2 row-span-2"
+    num: "01",
+    name: "Burrito Bowl",
+    clipId: "clip-original",
+    image: "/gallery/mexican-cuisine-europe-scaled.png"
   },
   {
-    src: "/gallery/mexican-cuisine-in-the-world-scaled.png",
-    alt: "Carne asada tacos",
-    className: "col-span-1 row-span-1"
+    num: "02",
+    name: "Carne Asada",
+    clipId: "clip-hexagons",
+    image: "/gallery/mexican-cuisine-in-the-world-scaled.png"
   },
   {
-    src: "/gallery/mexican-cuisine-more-than-scaled.png",
-    alt: "Tacos al pastor platter",
-    className: "col-span-1 row-span-1"
-  },
-  {
-    src: "/gallery/mexican-cuisine-united-states-tex-mex-scaled.png",
-    alt: "Enchiladas verdes with salsas",
-    className: "col-span-2 row-span-1"
-  },
+    num: "03",
+    name: "Tacos Pastor",
+    clipId: "clip-pixels",
+    image: "/gallery/mexican-cuisine-more-than-scaled.png"
+  }
 ]
 
 export function Gallery() {
@@ -35,27 +33,12 @@ export function Gallery() {
             A Feast for the Eyes
           </h2>
           <p className="font-sans text-muted-foreground leading-relaxed">
-            Every dish is crafted with care and presented with pride. 
+            Every dish is crafted with care and presented with pride.
             Take a glimpse at what awaits you at Grupo 34.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 auto-rows-[200px] md:auto-rows-[250px]">
-          {galleryImages.map((image, index) => (
-            <div 
-              key={index} 
-              className={`relative overflow-hidden rounded-lg group ${image.className}`}
-            >
-              <Image
-                src={image.src || "/placeholder.svg"}
-                alt={image.alt}
-                fill
-                className="object-cover group-hover:scale-110 transition-transform duration-700"
-              />
-              <div className="absolute inset-0 bg-[#39204f]/0 group-hover:bg-[#39204f]/40 transition-colors duration-300" />
-            </div>
-          ))}
-        </div>
+        <ConnoisseurStackInteractor items={galleryItems} />
       </div>
     </section>
   )

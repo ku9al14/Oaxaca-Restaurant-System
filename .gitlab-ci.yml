@@ -9,10 +9,7 @@ django-test:
     - python3 -m venv venv
     - source venv/bin/activate
     - pip install -r requirements.txt
-
-  # Run: Execute the tests
+    
   script:
-    - cd backend
-    - source venv/bin/activate
     - python manage.py check
     - python manage.py test

@@ -1,4 +1,5 @@
 from django.db import models
+from django.contrib.auth.models import AbstractUser
 
 #category for easy filtering
 class Category(models.Model):
@@ -61,3 +62,13 @@ class Order(models.Model):
 
     def __str__(self):
         return f"Order {self.id} - Table {self.table_number}"
+
+# Extending default User model to include new roles
+class User(AbstractUser):
+  role = models.CharField(max_length=100, choices=[
+    ('customer', 'Customer'),
+    ('foh', 'Front of House'),
+    ('boh', 'Back of House'),
+    ('manager', 'Manager'),
+    ('admin', 'Admin'),
+  ])

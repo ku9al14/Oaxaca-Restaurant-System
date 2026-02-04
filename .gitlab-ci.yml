@@ -1,0 +1,15 @@
+stages:
+  - test
+
+django-test:
+  stage: test
+  
+  before_script:
+    - cd backend
+    - python3 -m venv venv
+    - source venv/bin/activate
+    - pip install -r requirements.txt
+    
+  script:
+    - python manage.py check
+    - python manage.py test

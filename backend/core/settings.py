@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'rest_framework.authtoken',
     'core',
     'corsheaders',
     'base',
@@ -83,6 +84,11 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+
+# Changes auth_user model to type created in authentication
+
+AUTH_USER_MODEL = 'base.User'
 
 
 # Password validation

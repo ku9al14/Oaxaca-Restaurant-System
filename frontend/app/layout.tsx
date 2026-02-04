@@ -2,6 +2,7 @@ import React from "react"
 import type { Metadata } from 'next'
 import { Playfair_Display, Lato } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import { Toaster } from 'sonner'
 import './globals.css'
 
 const _playfair = Playfair_Display({ subsets: ["latin"], weight: ['400', '500', '600', '700'] });
@@ -10,7 +11,6 @@ const _lato = Lato({ subsets: ["latin"], weight: ['300', '400', '700'] });
 export const metadata: Metadata = {
   title: 'Grupo 34 | Authentic Mexican Restaurant',
   description: 'Experience authentic Mexican cuisine at Grupo 34. Traditional recipes, fresh ingredients, and warm hospitality since 1926.',
-  generator: 'v0.app',
   icons: {
     icon: [
       {
@@ -40,6 +40,7 @@ export default function RootLayout({
       <body className={`font-sans antialiased`}>
         {children}
         <Analytics />
+        <Toaster />
       </body>
     </html>
   )

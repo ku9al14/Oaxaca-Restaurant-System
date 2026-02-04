@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { BasketButton } from "@/components/basket/BasketButton"
 
 const navLinks = [
-  { href: "#about", label: "About" },
+  { href: "/", label: "About" },
   { href: "/menu-page", label: "Menu" },
   { href: "#gallery", label: "Gallery" },
   { href: "#contact", label: "Contact" },

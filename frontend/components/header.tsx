@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { Menu, X } from "lucide-react"
+import { Menu, X, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 const navLinks = [
@@ -45,7 +45,12 @@ export function Header() {
             ))}
           </nav>
 
-          <div className="hidden md:block">
+          <div className="hidden md:flex items-center gap-4">
+            <Button variant="ghost" size="icon" asChild className="text-foreground hover:text-primary">
+              <Link href="/profile" aria-label="My Profile">
+                <User className="h-5 w-5" />
+              </Link>
+            </Button>
             <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-sans uppercase tracking-wide">
               Reserve a Table
             </Button>
@@ -76,6 +81,14 @@ export function Header() {
               <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-sans uppercase tracking-wide w-fit">
                 Reserve a Table
               </Button>
+              <Link
+                href="/profile"
+                className="flex items-center gap-2 text-foreground/80 hover:text-primary transition-colors font-sans text-sm uppercase tracking-wide"
+                onClick={() => setIsOpen(false)}
+              >
+                <User className="h-4 w-4" />
+                My Profile
+              </Link>
             </div>
           </nav>
         )}

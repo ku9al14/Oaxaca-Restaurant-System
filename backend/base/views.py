@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated, IsAdminUser, AllowAny
 from rest_framework.authtoken.models import Token
 from django.core.mail import send_mail
 from django.conf import settings
-from .models import Category, Allergen, MenuItem, Order, User
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User
 from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer
 
 
@@ -126,10 +126,18 @@ class MenuItemViewSet(viewsets.ModelViewSet):
 class OrderViewSet(viewsets.ModelViewSet):
   queryset = Order.objects.all()
   serializer_class = OrderSerializer
+  permission_classes = [IsAuthenticated]
 
-  def get_permissions(self):
-    # Orders require authentication for all actions
-    return [IsAuthenticated()]
+  def get_queryset(self):
+      user = self.request.user
+      # If user is staff/admin, they might see all orders (optional, but good for testing)
+      if user.is_staff:
+          return Order.objects.all()
+      # Regular users only see their own orders
+      return Order.objects.filter(user=user)
+
+  def perform_create(self, serializer):
+      serializer.save(user=self.request.user)
 
 # ViewSet for the 'User' model
 class UserViewSet(viewsets.ModelViewSet):

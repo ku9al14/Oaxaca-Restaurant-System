@@ -41,11 +41,25 @@ export default function ForgotPasswordPage() {
 
     async function onSubmit(data: ForgotPasswordFormValues) {
         setIsLoading(true);
-        // Future backend integration
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        setIsLoading(false);
-        setIsSubmitted(true);
-        toast.success('Reset link sent to your email');
+        try {
+            const response = await fetch('http://127.0.0.1:8000/api/forgot-password/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data),
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to send reset link');
+            }
+
+            setIsSubmitted(true);
+            toast.success('Reset link sent to your email');
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Failed to send reset link');
+        } finally {
+            setIsLoading(false);
+        }
     }
 
     if (isSubmitted) {

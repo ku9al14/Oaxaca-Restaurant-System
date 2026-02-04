@@ -3,6 +3,7 @@
 import { Drawer } from "vaul";
 import { Minus, Plus, Trash2, ShoppingBasket } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useBasket } from "@/contexts/BasketContext";
 import { MenuItem } from "@/types/menu";
@@ -28,6 +29,7 @@ function getItemImage(item: MenuItem): string {
 }
 
 export function BasketDrawer() {
+  const router = useRouter();
   const {
     state,
     closeDrawer,
@@ -37,6 +39,11 @@ export function BasketDrawer() {
     totalPrice,
     totalItems
   } = useBasket();
+
+  const handleCheckout = () => {
+    closeDrawer();
+    router.push('/order-confirmation?orderId=' + Date.now());
+  };
 
   return (
     <Drawer.Root open={state.isOpen} onOpenChange={(open) => !open && closeDrawer()}>
@@ -145,7 +152,10 @@ export function BasketDrawer() {
                   £{totalPrice.toFixed(2)}
                 </span>
               </div>
-              <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-sans uppercase tracking-wide">
+              <Button
+                onClick={handleCheckout}
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-sans uppercase tracking-wide"
+              >
                 Checkout
               </Button>
             </div>

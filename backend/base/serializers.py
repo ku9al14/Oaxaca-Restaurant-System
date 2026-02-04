@@ -40,8 +40,8 @@ class OrderSerializer(serializers.ModelSerializer):
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'role', 'is_active', 'date_joined']
-        read_only_fields = ['id', 'date_joined']
+        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'role', 'is_active', 'date_joined', 'email_verified']
+        read_only_fields = ['id', 'date_joined', 'email_verified']
 
 # Serializer for creating new User models
 class UserCreateSerializer(serializers.ModelSerializer):

@@ -1,10 +1,90 @@
+import uuid
 from rest_framework import viewsets, status, filters
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser, AllowAny
 from rest_framework.authtoken.models import Token
+from django.core.mail import send_mail
+from django.conf import settings
 from .models import Category, Allergen, MenuItem, Order, User
 from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer
+
+
+# Login endpoint
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def login(request):
+    username = request.data.get('username')
+    password = request.data.get('password')
+
+    if not username or not password:
+        return Response({'error': 'Username and password required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    user = User.objects.filter(username=username).first()
+    if user and user.check_password(password):
+        token, created = Token.objects.get_or_create(user=user)
+        return Response({
+            'token': token.key,
+            'user': UserSerializer(user).data
+        })
+
+    return Response({'error': 'Invalid credentials'}, status=status.HTTP_401_UNAUTHORIZED)
+
+
+# Forgot password endpoint - sends reset email
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def forgot_password(request):
+    email = request.data.get('email')
+
+    if not email:
+        return Response({'error': 'Email is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    user = User.objects.filter(email=email).first()
+
+    if user:
+        # Generate password reset token
+        user.password_reset_token = str(uuid.uuid4())
+        user.save()
+
+        # Send password reset email (appears in terminal)
+        reset_url = f"http://localhost:3000/auth/reset-password?token={user.password_reset_token}"
+        send_mail(
+            subject='Reset your password - Grupo 34',
+            message=f'Hi {user.first_name},\n\nYou requested to reset your password. Click the link below to set a new password:\n\n{reset_url}\n\nIf you did not request this, please ignore this email.\n\nThank you,\nGrupo 34 Team',
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+            fail_silently=False,
+        )
+
+    # Always return success to prevent email enumeration
+    return Response({'message': 'If an account with that email exists, a password reset link has been sent.'})
+
+
+# Reset password endpoint - actually resets the password
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def reset_password(request):
+    token = request.data.get('token')
+    new_password = request.data.get('new_password')
+
+    if not token or not new_password:
+        return Response({'error': 'Token and new password are required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if len(new_password) < 8:
+        return Response({'error': 'Password must be at least 8 characters'}, status=status.HTTP_400_BAD_REQUEST)
+
+    user = User.objects.filter(password_reset_token=token).first()
+
+    if not user:
+        return Response({'error': 'Invalid or expired reset token'}, status=status.HTTP_400_BAD_REQUEST)
+
+    # Set the new password
+    user.set_password(new_password)
+    user.password_reset_token = None  # Clear the token
+    user.save()
+
+    return Response({'message': 'Password reset successfully. You can now log in with your new password.'})
 
 # A ViewSet is a single collection of related views, a view being a function that takes a web request and returns a web response.
 # More specifically, they handle the 'GET', 'POST', 'PUT' and 'DELETE' functionality.
@@ -14,20 +94,42 @@ class CategoryViewSet(viewsets.ModelViewSet):
   queryset = Category.objects.all()
   serializer_class = CategorySerializer
 
+  def get_permissions(self):
+    # Allow anyone to view categories, but require auth for modifications
+    if self.action in ['list', 'retrieve']:
+      return [AllowAny()]
+    return [IsAuthenticated()]
+
 # ViewSet for the 'Allergen' model
 class AllergenViewSet(viewsets.ModelViewSet):
   queryset = Allergen.objects.all()
   serializer_class = AllergenSerializer
+
+  def get_permissions(self):
+    # Allow anyone to view allergens, but require auth for modifications
+    if self.action in ['list', 'retrieve']:
+      return [AllowAny()]
+    return [IsAuthenticated()]
 
 # ViewSet for the 'MenuItem' model
 class MenuItemViewSet(viewsets.ModelViewSet):
   queryset = MenuItem.objects.all()
   serializer_class = MenuItemSerializer
 
+  def get_permissions(self):
+    # Allow anyone to view menu items, but require auth for modifications
+    if self.action in ['list', 'retrieve']:
+      return [AllowAny()]
+    return [IsAuthenticated()]
+
 # ViewSet for the 'Order' model
 class OrderViewSet(viewsets.ModelViewSet):
   queryset = Order.objects.all()
   serializer_class = OrderSerializer
+
+  def get_permissions(self):
+    # Orders require authentication for all actions
+    return [IsAuthenticated()]
 
 # ViewSet for the 'User' model
 class UserViewSet(viewsets.ModelViewSet):
@@ -46,6 +148,8 @@ class UserViewSet(viewsets.ModelViewSet):
       return [AllowAny()]
     elif self.action == 'destroy':
       return [IsAdminUser()]
+    elif self.action == 'verify_email':
+      return [AllowAny()]
     return [IsAuthenticated()]
   # Filter roles by own role
   def get_queryset(self):
@@ -53,13 +157,33 @@ class UserViewSet(viewsets.ModelViewSet):
     role = self.request.query_params.get('role')
     if role:
       queryset = queryset.filter(role=role)
-  # Overwrite create method to add token
+    return queryset
+  # Overwrite create method to add token and send verification email
   def create(self, request):
     serializer = self.get_serializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     user = serializer.save()
+
+    # Generate verification token
+    user.verification_token = str(uuid.uuid4())
+    user.save()
+
+    # Send verification email (appears in terminal)
+    verification_url = f"http://localhost:3000/auth/verify-email?token={user.verification_token}"
+    send_mail(
+        subject='Verify your email - Grupo 34',
+        message=f'Hi {user.first_name},\n\nPlease verify your email by clicking: {verification_url}\n\nThank you for joining Grupo 34!',
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+        fail_silently=False,
+    )
+
     token, created = Token.objects.get_or_create(user=user)
-    return Response({'user' : UserSerializer(user).data, 'token' : token.key}, status=status.HTTP_201_CREATED)
+    return Response({
+        'user': UserSerializer(user).data,
+        'token': token.key,
+        'message': 'Verification email sent'
+    }, status=status.HTTP_201_CREATED)
   # Overwrite update to limit based on role
   def update(self, request, *args, **kwargs):
     user = self.get_object()
@@ -71,6 +195,20 @@ class UserViewSet(viewsets.ModelViewSet):
   def me(self, request):
     serializer = self.get_serializer(request.user)
     return Response(serializer.data)
+  # Verify email
+  @action(detail=False, methods=['post'])
+  def verify_email(self, request):
+    token = request.data.get('token')
+    user = User.objects.filter(verification_token=token).first()
+
+    if not user:
+      return Response({'error': 'Invalid verification token'}, status=status.HTTP_400_BAD_REQUEST)
+
+    user.email_verified = True
+    user.verification_token = None
+    user.save()
+
+    return Response({'message': 'Email verified successfully'})
   # Change own password
   @action(detail=False, methods=['post'])
   def change_password(self, request):

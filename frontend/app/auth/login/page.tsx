@@ -44,7 +44,6 @@ export default function LoginPage() {
     async function onSubmit(data: LoginFormValues) {
         setIsLoading(true);
         try {
-            // Backend login endpoint is pending
             const response = await fetch('http://127.0.0.1:8000/api/login/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -52,18 +51,18 @@ export default function LoginPage() {
             });
 
             if (!response.ok) {
-                // Gracefully handle missing backend
-                if (response.status === 404) throw new Error('Service unavailable');
-                throw new Error('Invalid credentials');
+                const error = await response.json();
+                throw new Error(error.error || 'Invalid credentials');
             }
 
             const result = await response.json();
             localStorage.setItem('auth_token', result.token);
+            localStorage.setItem('user', JSON.stringify(result.user));
             toast.success('Logged in successfully');
             router.push('/profile');
 
         } catch (error) {
-            toast.error('Login currently disabled (Backend pending)');
+            toast.error(error instanceof Error ? error.message : 'Login failed');
         } finally {
             setIsLoading(false);
         }

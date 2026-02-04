@@ -4,6 +4,10 @@ export type MenuItem = {
   calories?: number;
   allergens?: string[]; // e.g. ["gluten", "dairy"]
   is_vegetarian?: boolean;
+  description?: string;
+  price?: string;
+  image?: string;
+  tag?: string | null;
 };
 
 export type MenuFilters = {

@@ -5,10 +5,11 @@ import Image from "next/image"
 import Link from "next/link"
 import { Menu, X, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { BasketButton } from "@/components/basket/BasketButton"
 
 const navLinks = [
   { href: "#about", label: "About" },
-  { href: "#menu", label: "Menu" },
+  { href: "/menu-page", label: "Menu" },
   { href: "#gallery", label: "Gallery" },
   { href: "#contact", label: "Contact" },
 ]
@@ -51,6 +52,7 @@ export function Header() {
                 <User className="h-5 w-5" />
               </Link>
             </Button>
+            <BasketButton />
             <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-sans uppercase tracking-wide">
               Reserve a Table
             </Button>

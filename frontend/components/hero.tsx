@@ -1,4 +1,5 @@
 import Image from "next/image"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { RevealWaveImage } from "@/components/ui/reveal-wave-image"
 
@@ -39,8 +40,9 @@ export function Hero() {
             <Button
               size="lg"
               className="bg-primary hover:bg-primary/90 text-primary-foreground font-sans uppercase tracking-wide px-8"
+              asChild
             >
-              View Our Menu
+              <Link href="/menu-page">View Our Menu</Link>
             </Button>
             <Button
               size="lg"

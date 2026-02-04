@@ -1,4 +1,5 @@
 import Image from "next/image"
+import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 
 const menuItems = [
@@ -79,15 +80,15 @@ export function Menu() {
         </div>
 
         <div className="text-center mt-12">
-          <a 
-            href="#" 
+          <Link
+            href="/menu-page"
             className="inline-flex items-center gap-2 font-sans text-primary hover:text-primary/80 uppercase tracking-wide text-sm font-medium transition-colors"
           >
             View Full Menu
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="mt-0.5">
               <path d="M6 12L10 8L6 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-          </a>
+          </Link>
         </div>
       </div>
     </section>

@@ -5,7 +5,6 @@ stages:
 # Backend Django Tests
 django-test:
   stage: test
-  image: python:3.11
 
   before_script:
     - cd backend
@@ -24,14 +23,13 @@ django-test:
 # Frontend TypeScript Type Checking
 frontend-typecheck:
   stage: test
-  image: oven/bun:latest
 
   before_script:
     - cd frontend
-    - bun install
+    - npm install
 
   script:
-    - bun run typecheck
+    - npm run typecheck
 
   cache:
     paths:
@@ -40,14 +38,13 @@ frontend-typecheck:
 # Frontend Build Check
 frontend-build:
   stage: build
-  image: oven/bun:latest
 
   before_script:
     - cd frontend
-    - bun install
+    - npm install
 
   script:
-    - bun run build
+    - npm run build
 
   artifacts:
     paths:

@@ -1,0 +1,416 @@
+[
+{
+  "model": "base.category",
+  "pk": 1,
+  "fields": {
+    "name": "Drinks"
+  }
+},
+{
+  "model": "base.category",
+  "pk": 2,
+  "fields": {
+    "name": "Starters"
+  }
+},
+{
+  "model": "base.category",
+  "pk": 3,
+  "fields": {
+    "name": "Tacos"
+  }
+},
+{
+  "model": "base.category",
+  "pk": 4,
+  "fields": {
+    "name": "Burritos"
+  }
+},
+{
+  "model": "base.category",
+  "pk": 5,
+  "fields": {
+    "name": "Mains"
+  }
+},
+{
+  "model": "base.category",
+  "pk": 6,
+  "fields": {
+    "name": "Sides"
+  }
+},
+{
+  "model": "base.category",
+  "pk": 7,
+  "fields": {
+    "name": "Desserts"
+  }
+},
+{
+  "model": "base.category",
+  "pk": 8,
+  "fields": {
+    "name": "Alcohol"
+  }
+},
+{
+  "model": "base.allergen",
+  "pk": 1,
+  "fields": {
+    "name": "Dairy"
+  }
+},
+{
+  "model": "base.allergen",
+  "pk": 2,
+  "fields": {
+    "name": "Gluten"
+  }
+},
+{
+  "model": "base.allergen",
+  "pk": 3,
+  "fields": {
+    "name": "Shellfish"
+  }
+},
+{
+  "model": "base.allergen",
+  "pk": 4,
+  "fields": {
+    "name": "Nuts"
+  }
+},
+{
+  "model": "base.allergen",
+  "pk": 5,
+  "fields": {
+    "name": "Eggs"
+  }
+},
+{
+  "model": "base.allergen",
+  "pk": 6,
+  "fields": {
+    "name": "Soy"
+  }
+},
+{
+  "model": "base.allergen",
+  "pk": 7,
+  "fields": {
+    "name": "Spicy"
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 1,
+  "fields": {
+    "name": "Cola Zero",
+    "description": "Good old diet coke",
+    "price": "2.00",
+    "category": 1,
+    "image": "",
+    "calories": 5,
+    "is_vegetarian": true,
+    "is_vegan": true,
+    "is_gluten_free": false,
+    "allergens": []
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 2,
+  "fields": {
+    "name": "Holy Guacamole",
+    "description": "Fresh hass avocados smashed with lime, cilantro, and serrano peppers. Served with house-made corn tortilla chips.",
+    "price": "8.50",
+    "category": 2,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": []
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 3,
+  "fields": {
+    "name": "Queso Fundido",
+    "description": "Oaxaca and Chihuahua cheeses melted with chorizo and roasted poblano peppers.",
+    "price": "10.00",
+    "category": 2,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": [
+      1,
+      7
+    ]
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 4,
+  "fields": {
+    "name": "Shrimp Ceviche",
+    "description": "Lime-cured shrimp with cucumber, red onion, and avocado.",
+    "price": "14.00",
+    "category": 2,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": [
+      3
+    ]
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 5,
+  "fields": {
+    "name": "Al Pastor Taco",
+    "description": "Marinated pork shoulder roasted on a vertical spit, topped with pineapple and cilantro.",
+    "price": "3.50",
+    "category": 3,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": [
+      2
+    ]
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 6,
+  "fields": {
+    "name": "Baja Fish Taco",
+    "description": "Beer-battered cod, cabbage slaw, and chipotle crema on a flour tortilla.",
+    "price": "4.50",
+    "category": 3,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": [
+      1,
+      2
+    ]
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 7,
+  "fields": {
+    "name": "Mushroom Asada",
+    "description": "Marinated portobello mushrooms, grilled corn salsa, and pickled onions. (Vegan)",
+    "price": "3.00",
+    "category": 3,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": []
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 8,
+  "fields": {
+    "name": "The Code Breaker",
+    "description": "A massive 14-inch flour tortilla stuffed with steak, french fries, guacamole, sour cream, cheese, and spicy salsa. A developer favorite.",
+    "price": "16.50",
+    "category": 4,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": [
+      1,
+      2,
+      7
+    ]
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 9,
+  "fields": {
+    "name": "Bean & Cheese",
+    "description": "Simple refried beans and cheddar jack cheese.",
+    "price": "9.00",
+    "category": 4,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": [
+      1,
+      2
+    ]
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 10,
+  "fields": {
+    "name": "Carne Asada Platter",
+    "description": "Grilled skirt steak marinated in citrus and spices. Served with rice, beans, and tortillas.",
+    "price": "24.00",
+    "category": 5,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": [
+      2
+    ]
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 11,
+  "fields": {
+    "name": "Mole Poblano",
+    "description": "Chicken breast smothered in a complex dark sauce made from chocolate and chili peppers. Contains nuts.",
+    "price": "22.00",
+    "category": 5,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": [
+      1,
+      4,
+      7
+    ]
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 12,
+  "fields": {
+    "name": "Churros",
+    "description": "Fried dough pastry dusted with cinnamon sugar. Served with chocolate dipping sauce.",
+    "price": "6.50",
+    "category": 7,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": [
+      1,
+      2,
+      5
+    ]
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 13,
+  "fields": {
+    "name": "Tres Leches Cake",
+    "description": "Sponge cake soaked in three kinds of milk: evaporated milk, condensed milk, and heavy cream.",
+    "price": "8.00",
+    "category": 7,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": [
+      1,
+      2,
+      5
+    ]
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 14,
+  "fields": {
+    "name": "Horchata",
+    "description": "Traditional rice milk drink spiced with cinnamon and vanilla.",
+    "price": "4.00",
+    "category": 1,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": [
+      1,
+      4
+    ]
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 15,
+  "fields": {
+    "name": "Jarritos Lime",
+    "description": "Mexican lime soda.",
+    "price": "3.00",
+    "category": 1,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": []
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 16,
+  "fields": {
+    "name": "Classic Margarita",
+    "description": "Tequila blanco, fresh lime juice, and agave nectar. Salt rim.",
+    "price": "11.00",
+    "category": 8,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": []
+  }
+},
+{
+  "model": "base.menuitem",
+  "pk": 17,
+  "fields": {
+    "name": "Michelada",
+    "description": "Mexican beer with lime, tomato juice, and spices.",
+    "price": "9.00",
+    "category": 8,
+    "image": "",
+    "calories": 500,
+    "is_vegetarian": false,
+    "is_vegan": false,
+    "is_gluten_free": false,
+    "allergens": [
+      2,
+      7
+    ]
+  }
+}
+]

@@ -1,0 +1,87 @@
+from django.db import models
+from django.contrib.auth.models import AbstractUser
+
+#category for easy filtering
+class Category(models.Model):
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        verbose_name_plural = "Categories"
+
+    def __str__(self):
+        return self.name
+
+#allergens as tags
+class Allergen(models.Model):
+    name = models.CharField(max_length=100)
+    
+    def __str__(self):
+        return self.name
+
+#main menu item
+class MenuItem(models.Model):
+    name = models.CharField(max_length=100)
+    description = models.TextField()
+    price = models.DecimalField(max_digits=6, decimal_places=2) 
+    
+    #link to category
+    category = models.ForeignKey(Category, related_name='items', on_delete=models.CASCADE)
+    
+    #images
+    image = models.ImageField(upload_to='menu_images/', blank=True, null=True)
+    
+    # dietary information
+    calories = models.IntegerField(help_text="kCal")
+    is_vegetarian = models.BooleanField(default=False)
+    is_vegan = models.BooleanField(default=False)
+    is_gluten_free = models.BooleanField(default=False)
+    
+    #link of items to allergens
+    allergens = models.ManyToManyField(Allergen, blank=True)
+
+    def __str__(self):
+        return self.name
+
+# order model
+class Order(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('ready', 'Ready'),
+        ('delivered', 'Delivered'),
+    ]
+    
+    table_number = models.IntegerField()
+    user = models.ForeignKey('User', on_delete=models.CASCADE, null=True, blank=True, related_name='orders')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    # store of items ordered
+    # items = models.ManyToManyField(MenuItem, related_name='orders') # REMOVED: Replaced by OrderItem
+    
+    # total price
+    total_price = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
+
+    def __str__(self):
+        return f"Order {self.id} - Table {self.table_number}"
+
+# item in an order
+class OrderItem(models.Model):
+    order = models.ForeignKey(Order, related_name='order_items', on_delete=models.CASCADE)
+    menu_item = models.ForeignKey(MenuItem, on_delete=models.CASCADE)
+    quantity = models.IntegerField(default=1)
+
+    def __str__(self):
+        return f"{self.quantity} x {self.menu_item.name} in Order {self.order.id}"
+
+# Extending default User model to include new roles
+class User(AbstractUser):
+  role = models.CharField(max_length=100, choices=[
+    ('customer', 'Customer'),
+    ('foh', 'Front of House'),
+    ('boh', 'Back of House'),
+    ('manager', 'Manager'),
+    ('admin', 'Admin'),
+  ])
+  email_verified = models.BooleanField(default=False)
+  verification_token = models.CharField(max_length=100, blank=True, null=True)
+  password_reset_token = models.CharField(max_length=100, blank=True, null=True)

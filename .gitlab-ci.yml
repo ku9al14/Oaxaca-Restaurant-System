@@ -1,0 +1,56 @@
+stages:
+  - test
+  - build
+
+# Backend Django Tests
+django-test:
+  stage: test
+
+  before_script:
+    - cd backend
+    - python3 -m venv venv
+    - source venv/bin/activate
+    - pip install -r requirements.txt
+
+  script:
+    - python manage.py check
+    - python manage.py test
+
+  cache:
+    paths:
+      - backend/venv/
+
+# Frontend TypeScript Type Checking
+frontend-typecheck:
+  stage: test
+
+  before_script:
+    - cd frontend
+    - npm install
+
+  script:
+    - npm run typecheck
+
+  cache:
+    paths:
+      - frontend/node_modules/
+
+# Frontend Build Check
+frontend-build:
+  stage: build
+
+  before_script:
+    - cd frontend
+    - npm install
+
+  script:
+    - npm run build
+
+  artifacts:
+    paths:
+      - frontend/.next/
+    expire_in: 1 week
+
+  cache:
+    paths:
+      - frontend/node_modules/

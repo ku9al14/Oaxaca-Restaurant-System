@@ -10,3 +10,11 @@ venv/
 env/
 .DS_Store
 .vscode/settings.json
+frontend/node_modules/
+.DS_Store
+frontend/node_modules/
+frontend/.next/
+frontend/.env*
+frontend/node_modules/
+frontend/.next/
+frontend/.env*

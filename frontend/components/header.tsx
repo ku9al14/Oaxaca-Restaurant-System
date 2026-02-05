@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { usePathname } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
 import { Menu, X, User } from "lucide-react"
@@ -16,6 +17,7 @@ const navLinks = [
 
 export function Header() {
   const [isOpen, setIsOpen] = useState(false)
+  const pathname = usePathname()
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -34,16 +36,26 @@ export function Header() {
             </span>
           </Link>
 
+          {/* Desktop Nav */}
           <nav className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="text-foreground/80 hover:text-primary transition-colors font-sans text-sm uppercase tracking-wide"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {navLinks.map((link) => {
+              const isActive = pathname === link.href
+
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`font-sans text-sm uppercase tracking-wide transition-colors
+                    ${
+                      isActive
+                        ? "text-primary font-semibold underline underline-offset-8"
+                        : "text-foreground/80 hover:text-primary"
+                    }`}
+                >
+                  {link.label}
+                </Link>
+              )
+            })}
           </nav>
 
           <div className="hidden md:flex items-center gap-4">
@@ -52,7 +64,9 @@ export function Header() {
                 <User className="h-5 w-5" />
               </Link>
             </Button>
+
             <BasketButton />
+
             <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-sans uppercase tracking-wide">
               Reserve a Table
             </Button>
@@ -67,22 +81,34 @@ export function Header() {
           </button>
         </div>
 
+        {/* Mobile Nav */}
         {isOpen && (
           <nav className="md:hidden py-4 border-t border-border">
             <div className="flex flex-col gap-4">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="text-foreground/80 hover:text-primary transition-colors font-sans text-sm uppercase tracking-wide"
-                  onClick={() => setIsOpen(false)}
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {navLinks.map((link) => {
+                const isActive = pathname === link.href
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`font-sans text-sm uppercase tracking-wide transition-colors
+                      ${
+                        isActive
+                          ? "text-primary font-semibold"
+                          : "text-foreground/80 hover:text-primary"
+                      }`}
+                    onClick={() => setIsOpen(false)}
+                  >
+                    {link.label}
+                  </Link>
+                )
+              })}
+
               <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-sans uppercase tracking-wide w-fit">
                 Reserve a Table
               </Button>
+
               <Link
                 href="/profile"
                 className="flex items-center gap-2 text-foreground/80 hover:text-primary transition-colors font-sans text-sm uppercase tracking-wide"

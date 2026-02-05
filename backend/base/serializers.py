@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
-from .models import Category, Allergen, MenuItem, Order, User
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User
 
 # Serializers convert complex data, in this case models, into python datatypes.
 # They also provide deserialization to convert parsed datatypes back into complex data.
@@ -29,12 +29,42 @@ class MenuItemSerializer(serializers.ModelSerializer):
         # quality of life change, returning nested representations for category and allergens
         depth = 1
 
+# Serializer for the 'OrderItem' model
+class OrderItemSerializer(serializers.ModelSerializer):
+    menu_item_id = serializers.PrimaryKeyRelatedField(
+        queryset=MenuItem.objects.all(), source='menu_item', write_only=True
+    )
+    menu_item = MenuItemSerializer(read_only=True)
+
+    class Meta:
+        model = OrderItem
+        fields = ['id', 'menu_item_id', 'menu_item', 'quantity']
+
 # Serializer for the 'Order' model
 class OrderSerializer(serializers.ModelSerializer):
+    items = OrderItemSerializer(many=True, source='order_items')
+
     class Meta:
         model = Order
-        # removed 'STATUS_CHOICES' to fix the crash
-        fields = ['id', 'table_number', 'status', 'created_at', 'items', 'total_price']
+        fields = ['id', 'table_number', 'status', 'created_at', 'items', 'total_price', 'user']
+        read_only_fields = ['total_price', 'status', 'user']
+
+    def create(self, validated_data):
+        items_data = validated_data.pop('order_items')
+        
+        # Calculate total price
+        total_price = 0
+        for item_data in items_data:
+            total_price += item_data['menu_item'].price * item_data['quantity']
+        
+        # Create order
+        order = Order.objects.create(total_price=total_price, **validated_data)
+        
+        # Create order items
+        for item_data in items_data:
+            OrderItem.objects.create(order=order, **item_data)
+            
+        return order
 
 # Serializer for the 'User' model
 class UserSerializer(serializers.ModelSerializer):

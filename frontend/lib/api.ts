@@ -1,4 +1,4 @@
-import { MenuItem, Category, Allergen } from '@/types/menu';
+import { MenuItem, Category, Allergen, BasketItem } from '@/types/menu';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api';
 
@@ -45,6 +45,71 @@ export async function fetchAllergens(): Promise<Allergen[]> {
 
   if (!response.ok) {
     throw new Error('Failed to fetch allergens');
+  }
+
+  return response.json();
+}
+
+export async function placeOrder(items: BasketItem[]): Promise<{ id: number }> {
+  const token = localStorage.getItem('auth_token');
+
+  // If guest/demo user
+  if (token === 'guest_demo_token') {
+    // Simulate API delay
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    return { id: Date.now() }; // Fake ID for demo
+  }
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const orderItems = items.map(item => ({
+    menu_item_id: item.menuItem.id,
+    quantity: item.quantity
+  }));
+
+  const response = await fetch(`${API_BASE_URL}/orders/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    },
+    body: JSON.stringify({
+      table_number: 1, // Default to table 1 for now
+      items: orderItems,
+      total_price: 0
+    })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to place order');
+  }
+
+  return response.json();
+}
+
+export async function fetchOrders(): Promise<any[]> {
+  const token = localStorage.getItem('auth_token');
+
+  // If guest/demo user
+  if (token === 'guest_demo_token') {
+    return []; // No orders for guest
+  }
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/orders/`, {
+    headers: {
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch orders');
   }
 
   return response.json();

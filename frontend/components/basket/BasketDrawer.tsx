@@ -1,12 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { Drawer } from "vaul";
-import { Minus, Plus, Trash2, ShoppingBasket } from "lucide-react";
+import { Minus, Plus, Trash2, ShoppingBasket, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useBasket } from "@/contexts/BasketContext";
 import { MenuItem } from "@/types/menu";
+import { placeOrder } from "@/lib/api";
 
 // Map categories to images
 const CATEGORY_IMAGES: Record<string, string> = {
@@ -40,9 +43,21 @@ export function BasketDrawer() {
     totalItems
   } = useBasket();
 
-  const handleCheckout = () => {
-    closeDrawer();
-    router.push('/order-confirmation?orderId=' + Date.now());
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleCheckout = async () => {
+    try {
+      setIsSubmitting(true);
+      const order = await placeOrder(state.items);
+      closeDrawer();
+      toast.success("Order placed successfully!");
+      router.push('/order-confirmation?orderId=' + order.id);
+    } catch (error) {
+      console.error(error);
+      toast.error(error instanceof Error ? error.message : "Failed to place order");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -154,9 +169,17 @@ export function BasketDrawer() {
               </div>
               <Button
                 onClick={handleCheckout}
+                disabled={isSubmitting}
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-sans uppercase tracking-wide"
               >
-                Checkout
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Placing Order...
+                  </>
+                ) : (
+                  "Checkout"
+                )}
               </Button>
             </div>
           )}

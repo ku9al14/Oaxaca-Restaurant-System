@@ -11,6 +11,7 @@ import { Footer } from '@/components/landing/footer';
 import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
 import { useBasket } from '@/contexts/BasketContext';
 import { toast } from 'sonner';
+import { fetchOrders } from '@/lib/api';
 
 interface User {
     id: number;
@@ -59,6 +60,8 @@ export default function ProfilePage() {
     const [editMode, setEditMode] = useState(false);
     const { state: basketState, totalPrice } = useBasket();
 
+    const [orders, setOrders] = useState<any[]>([]);
+
     useEffect(() => {
         const token = localStorage.getItem('auth_token');
 
@@ -74,25 +77,32 @@ export default function ProfilePage() {
             return;
         }
 
-        const fetchUser = async () => {
+        const loadData = async () => {
             try {
-                const response = await fetch('http://127.0.0.1:8000/api/users/me/', {
-                    headers: {
-                        'Authorization': `Token ${token}`,
-                        'Content-Type': 'application/json',
-                    },
-                });
+                const [userResponse, ordersData] = await Promise.all([
+                    fetch('http://127.0.0.1:8000/api/users/me/', {
+                        headers: {
+                            'Authorization': `Token ${token}`,
+                            'Content-Type': 'application/json',
+                        },
+                    }),
+                    fetchOrders().catch(err => {
+                        console.error("Failed to load orders", err);
+                        return [];
+                    })
+                ]);
 
-                if (response.status === 401 || response.status === 403) {
+                if (userResponse.status === 401 || userResponse.status === 403) {
                     throw new Error('Session expired');
                 }
 
-                if (!response.ok) {
+                if (!userResponse.ok) {
                     throw new Error('Failed to fetch profile');
                 }
 
-                const data = await response.json();
-                setUser(data);
+                const userData = await userResponse.json();
+                setUser(userData);
+                setOrders(ordersData);
             } catch (error) {
                 toast.error('Error loading profile');
                 localStorage.removeItem('auth_token');
@@ -102,7 +112,7 @@ export default function ProfilePage() {
             }
         };
 
-        fetchUser();
+        loadData();
     }, [router]);
 
     const handleLogout = () => {
@@ -238,23 +248,41 @@ export default function ProfilePage() {
                                 </CardHeader>
                                 <CardContent>
                                     <div className="space-y-4">
-                                        {MOCK_ORDERS.map((order) => (
-                                            <div key={order.id} className="rounded-lg border p-4">
-                                                <div className="flex justify-between items-start mb-2">
-                                                    <span className="font-semibold">Order #{order.id}</span>
-                                                    <span className={`text-xs px-2 py-0.5 rounded-full ${
-                                                        order.status === 'cooking' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'
-                                                    }`}>
-                                                        {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
-                                                    </span>
+                                        {orders.length === 0 ? (
+                                            <p className="text-muted-foreground text-center py-8">No orders yet.</p>
+                                        ) : (
+                                            orders.map((order) => (
+                                                <div key={order.id} className="rounded-lg border p-4">
+                                                    <div className="flex justify-between items-start mb-2">
+                                                        <div className="flex flex-col">
+                                                            <span className="font-semibold">Order #{order.id}</span>
+                                                            <span className="text-xs text-muted-foreground">
+                                                                {new Date(order.created_at).toLocaleString()}
+                                                            </span>
+                                                        </div>
+                                                        <span className={`text-xs px-2 py-0.5 rounded-full ${order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                                                            order.status === 'ready' ? 'bg-green-100 text-green-800' :
+                                                                'bg-gray-100 text-gray-800'
+                                                            }`}>
+                                                            {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-sm text-muted-foreground pb-2 border-b mb-2">
+                                                        {order.items.length} items • £{parseFloat(order.total_price).toFixed(2)}
+                                                    </p>
+                                                    <div className="space-y-1">
+                                                        {order.items.map((item: any, idx: number) => (
+                                                            <div key={idx} className="flex justify-between text-sm">
+                                                                <span className="text-muted-foreground">
+                                                                    {item.quantity}x {item.menu_item?.name || 'Unknown Item'}
+                                                                </span>
+                                                                <span>£{((parseFloat(item.menu_item?.price || '0') * item.quantity)).toFixed(2)}</span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
                                                 </div>
-                                                <p className="text-sm text-muted-foreground">{order.items} items • £{order.total.toFixed(2)}</p>
-                                                <div className="mt-3 w-full bg-secondary h-1.5 rounded-full overflow-hidden">
-                                                    <div className="bg-primary h-full" style={{ width: `${order.progress}%` }}></div>
-                                                </div>
-                                                <p className="text-xs text-muted-foreground mt-1 text-right">{order.estimated_time}</p>
-                                            </div>
-                                        ))}
+                                            ))
+                                        )}
                                     </div>
                                 </CardContent>
                             </Card>

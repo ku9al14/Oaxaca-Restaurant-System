@@ -1,5 +1,11 @@
 from django.contrib import admin
-from .models import Category, Allergen, MenuItem, Order
+from .models import Category, Allergen, MenuItem, Order, User
+
+# User list
+class UserAdmin(admin.ModelAdmin):
+    list_display = ('id', 'username', 'email', 'role', 'is_staff', 'is_superuser', 'date_joined', 'is_active', 'email_verified')
+    list_filter = ('role', 'is_staff', 'is_superuser')
+    search_fields = ('username',)
 
 # order list 
 class OrderAdmin(admin.ModelAdmin):
@@ -12,3 +18,4 @@ admin.site.register(Category)
 admin.site.register(Allergen)
 admin.site.register(MenuItem)
 admin.site.register(Order, OrderAdmin)
+admin.site.register(User, UserAdmin)

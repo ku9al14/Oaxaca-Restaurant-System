@@ -8,6 +8,7 @@ from django.core.mail import send_mail
 from django.conf import settings
 from .models import Category, Allergen, MenuItem, Order, OrderItem, User
 from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer
+from .permissions import IsStaffOrReadOnly
 
 
 # Login endpoint
@@ -98,7 +99,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
     # Allow anyone to view categories, but require auth for modifications
     if self.action in ['list', 'retrieve']:
       return [AllowAny()]
-    return [IsAuthenticated()]
+    return [IsStaffOrReadOnly()]
 
 # ViewSet for the 'Allergen' model
 class AllergenViewSet(viewsets.ModelViewSet):
@@ -109,35 +110,38 @@ class AllergenViewSet(viewsets.ModelViewSet):
     # Allow anyone to view allergens, but require auth for modifications
     if self.action in ['list', 'retrieve']:
       return [AllowAny()]
-    return [IsAuthenticated()]
+    return [IsStaffOrReadOnly()]
 
 # ViewSet for the 'MenuItem' model
 class MenuItemViewSet(viewsets.ModelViewSet):
-  queryset = MenuItem.objects.all()
-  serializer_class = MenuItemSerializer
+    queryset = MenuItem.objects.all()
+    serializer_class = MenuItemSerializer
+    filter_backends = [filters.SearchFilter]
+    search_fields = ['name', 'category__name']
 
-  def get_permissions(self):
-    # Allow anyone to view menu items, but require auth for modifications
-    if self.action in ['list', 'retrieve']:
-      return [AllowAny()]
-    return [IsAuthenticated()]
+    def get_permissions(self):
+        # 1. GET requests (viewing menu) -> Allow Any
+        if self.action in ['list', 'retrieve']:
+            return [AllowAny()]
+        # 2. POST/PUT/PATCH/DELETE (editing menu) -> Staff Only
+        return [IsStaffOrReadOnly()]
 
 # ViewSet for the 'Order' model
 class OrderViewSet(viewsets.ModelViewSet):
-  queryset = Order.objects.all()
-  serializer_class = OrderSerializer
-  permission_classes = [IsAuthenticated]
+    serializer_class = OrderSerializer
+    permission_classes = [IsAuthenticated] # Must be logged in to order
 
-  def get_queryset(self):
-      user = self.request.user
-      # If user is staff/admin, they might see all orders (optional, but good for testing)
-      if user.is_staff:
-          return Order.objects.all()
-      # Regular users only see their own orders
-      return Order.objects.filter(user=user)
+    def get_queryset(self):
+        user = self.request.user
+        # Staff (Waiters/Managers/Kitchen) can see ALL orders
+        if user.role in ['manager', 'admin', 'foh', 'boh']:
+            return Order.objects.all().order_by('-created_at')
+        # Customers can ONLY see their own orders
+        return Order.objects.filter(user=user).order_by('-created_at')
 
-  def perform_create(self, serializer):
-      serializer.save(user=self.request.user)
+    def perform_create(self, serializer):
+        # Automatically assign the logged-in user to the order
+        serializer.save(user=self.request.user, status='pending')
 
 # ViewSet for the 'User' model
 class UserViewSet(viewsets.ModelViewSet):

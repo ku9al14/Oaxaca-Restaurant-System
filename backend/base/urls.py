@@ -7,7 +7,7 @@ router = DefaultRouter()
 router.register(r'categories', CategoryViewSet)
 router.register(r'allergens', AllergenViewSet)
 router.register(r'menu-items', MenuItemViewSet)
-router.register(r'orders', OrderViewSet)
+router.register(r'orders', OrderViewSet, basename='order')
 router.register(r'users', UserViewSet)
 
 #  api urls are sent here from core/urls.py

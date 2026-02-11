@@ -175,6 +175,11 @@ class UserViewSet(viewsets.ModelViewSet):
     serializer = self.get_serializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     user = serializer.save()
+    # Set permissions based on role
+    if (user.role=='boh' or user.role=='foh' or user.role=='manager' or user.role=='admin'):
+       user.is_staff = True
+    if (user.role=='admin'):
+       user.is_superuser = True
 
     # Generate verification token
     user.verification_token = str(uuid.uuid4())

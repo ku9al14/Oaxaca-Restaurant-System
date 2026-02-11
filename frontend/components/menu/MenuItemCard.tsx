@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useBasket } from "@/contexts/BasketContext";
 import { MenuItem } from "@/types/menu";
+import { useState } from "react";
 
 // Map categories to images
 const CATEGORY_IMAGES: Record<string, string> = {
@@ -35,7 +36,7 @@ interface MenuItemCardProps {
 
 export function MenuItemCard({ item, showAddToBasket = false }: MenuItemCardProps) {
   const { addItem } = useBasket();
-
+  const [available, setAvailable] = useState(true);
   const handleAddToBasket = (e: React.MouseEvent) => {
     e.preventDefault(); // Prevent navigation when clicking add button
     e.stopPropagation();
@@ -79,6 +80,9 @@ export function MenuItemCard({ item, showAddToBasket = false }: MenuItemCardProp
           )}
         </div>
         <CardContent className="p-6">
+          <span className={available ? "text-green-600" : "text-red-600"}>
+            {available ? "Available" : "Unavailable"}
+          </span>
           <div className="flex items-start justify-between gap-2 mb-2">
             <h3 className="font-serif text-xl text-card-foreground">{item.name}</h3>
             <span className="font-serif text-lg font-semibold text-primary whitespace-nowrap">

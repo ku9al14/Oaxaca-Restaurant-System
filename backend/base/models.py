@@ -36,6 +36,8 @@ class MenuItem(models.Model):
     is_vegan = models.BooleanField(default=False)
     is_gluten_free = models.BooleanField(default=False)
     
+    available=models.BooleanField(default=True)
+
     #link of items to allergens
     allergens = models.ManyToManyField(Allergen, blank=True)
 

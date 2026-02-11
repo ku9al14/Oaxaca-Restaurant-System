@@ -19,15 +19,24 @@ class AllergenSerializer(serializers.ModelSerializer):
 
 # Serializer for the 'MenuItem' model
 class MenuItemSerializer(serializers.ModelSerializer):
-    # Make ⁨category⁩ writable in the API Without this the browsable API
+    # Make category writable in the API Without this the browsable API
     # form omitted the field / treated it as read-only causing NOT NULL errors on create
-    # if anyone has a better fix please do it
-    category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.all())
+    category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.all(), write_only=True)
+    
+    # We add these to handle the read/write conflict safely
+    category_details = CategorySerializer(source='category', read_only=True)
+    allergen_details = AllergenSerializer(source='allergens', many=True, read_only=True)
+    allergens = serializers.PrimaryKeyRelatedField(queryset=Allergen.objects.all(), many=True, write_only=True, required=False)
+
     class Meta:
         model = MenuItem
-        fields = ['id', 'name', 'description', 'price', 'category', 'image', 'calories', 'is_vegetarian', 'is_vegan', 'is_gluten_free', 'allergens']
-        # quality of life change, returning nested representations for category and allergens
-        depth = 1
+        fields = [
+            'id', 'name', 'description', 'price', 
+            'category', 'category_details', 
+            'image', 'calories', 'is_vegetarian', 'is_vegan', 'is_gluten_free', 
+            'allergens', 'allergen_details', 'available'
+        ]
+        # depth = 1  <-- Removed this because we are manually handling nested fields now
 
 # Serializer for the 'OrderItem' model
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -35,35 +44,43 @@ class OrderItemSerializer(serializers.ModelSerializer):
         queryset=MenuItem.objects.all(), source='menu_item', write_only=True
     )
     menu_item = MenuItemSerializer(read_only=True)
+    
+    # Added these for easier frontend display
+    item_name = serializers.ReadOnlyField(source='menu_item.name')
+    item_price = serializers.ReadOnlyField(source='menu_item.price')
 
     class Meta:
         model = OrderItem
-        fields = ['id', 'menu_item_id', 'menu_item', 'quantity']
+        fields = ['id', 'menu_item_id', 'menu_item', 'item_name', 'item_price', 'quantity']
 
 # Serializer for the 'Order' model
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, source='order_items')
+    username = serializers.ReadOnlyField(source='user.username')
 
     class Meta:
         model = Order
-        fields = ['id', 'table_number', 'status', 'created_at', 'items', 'total_price', 'user']
-        read_only_fields = ['total_price', 'status', 'user']
+        fields = ['id', 'table_number', 'status', 'created_at', 'items', 'total_price', 'user', 'username']
+        read_only_fields = ['total_price', 'status', 'user', 'created_at']
 
     def create(self, validated_data):
         items_data = validated_data.pop('order_items')
         
+        # Create order (user is passed automatically by view)
+        order = Order.objects.create(**validated_data)
+        
         # Calculate total price
         total_price = 0
         for item_data in items_data:
-            total_price += item_data['menu_item'].price * item_data['quantity']
-        
-        # Create order
-        order = Order.objects.create(total_price=total_price, **validated_data)
-        
-        # Create order items
-        for item_data in items_data:
-            OrderItem.objects.create(order=order, **item_data)
+            menu_item = item_data['menu_item']
+            quantity = item_data['quantity']
             
+            OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity)
+            total_price += menu_item.price * quantity
+        
+        order.total_price = total_price
+        order.save()
+        
         return order
 
 # Serializer for the 'User' model

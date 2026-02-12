@@ -10,7 +10,6 @@ from .models import Category, Allergen, MenuItem, Order, OrderItem, User
 from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer
 from .permissions import IsStaffOrReadOnly
 
-
 # Login endpoint
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -143,17 +142,46 @@ class OrderViewSet(viewsets.ModelViewSet):
         # Automatically assign the logged-in user to the order
         serializer.save(user=self.request.user, status='pending')
 
+    # Action for changing order status after BoH accepts the order
+    @action(detail=True, methods=['post'], url_path='confirm')
+    def confirm_order(self, request, pk=None):
+       if request.user.role !='admin' and request.user.role !='manager' and request.user.role !='boh':
+          return Response(status=status.HTTP_403_FORBIDDEN)
+       order = self.get_object()
+       if order.status !='pending':
+          return Response({'detail' : 'Only pending orders can be confirmed.'}, status=status.HTTP_400_BAD_REQUEST)
+       order.status = 'preparing'
+       order.save()
+       serializer = self.get_serializer(order)
+       return Response(serializer.data, status=status.HTTP_200_OK)
+    
+    # Action for changing order status after BoH finishes the order
+    @action(detail=True, methods=['post'], url_path='bump')
+    def bump_order(self, request, pk=None):
+       if request.user.role !='admin' and request.user.role !='manager' and request.user.role !='boh':
+          return Response(status=status.HTTP_403_FORBIDDEN)
+       order = self.get_object()
+       if order.status !='preparing':
+          return Response({'detail' : 'Only orders being prepared can be bumped.'}, status=status.HTTP_400_BAD_REQUEST)
+       order.status = 'ready'
+       order.save()
+       serializer = self.get_serializer(order)
+       return Response(serializer.data, status=status.HTTP_200_OK)
+
+
 # ViewSet for the 'User' model
 class UserViewSet(viewsets.ModelViewSet):
   queryset = User.objects.all()
   serializer_class = UserSerializer
   filter_backends = [filters.SearchFilter]
   search_fields = ['username', 'email', 'first_name', 'last_name']
+
   # Choose between viewing or creating model
   def get_serializer_class(self):
     if self.action == 'create':
       return UserCreateSerializer
     return UserSerializer
+  
   # Limit permissions based on role
   def get_permissions(self):
     if self.action == 'create':
@@ -163,6 +191,7 @@ class UserViewSet(viewsets.ModelViewSet):
     elif self.action == 'verify_email':
       return [AllowAny()]
     return [IsAuthenticated()]
+  
   # Filter roles by own role
   def get_queryset(self):
     queryset = User.objects.all()
@@ -170,11 +199,13 @@ class UserViewSet(viewsets.ModelViewSet):
     if role:
       queryset = queryset.filter(role=role)
     return queryset
+  
   # Overwrite create method to add token and send verification email
   def create(self, request):
     serializer = self.get_serializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     user = serializer.save()
+
     # Set permissions based on role
     if (user.role=='boh' or user.role=='foh' or user.role=='manager' or user.role=='admin'):
        user.is_staff = True
@@ -201,17 +232,20 @@ class UserViewSet(viewsets.ModelViewSet):
         'token': token.key,
         'message': 'Verification email sent'
     }, status=status.HTTP_201_CREATED)
+  
   # Overwrite update to limit based on role
   def update(self, request, *args, **kwargs):
     user = self.get_object()
     if user != request.user and not request.user.is_staff:
       return Response({'error' : "You can only update your own profile"}, status=status.HTTP_403_FORBIDDEN)
     return super().update(request, *args, **kwargs)
+  
   # Display own profile
   @action(detail=False, methods=['get'])
   def me(self, request):
     serializer = self.get_serializer(request.user)
     return Response(serializer.data)
+  
   # Verify email
   @action(detail=False, methods=['post'])
   def verify_email(self, request):
@@ -226,6 +260,7 @@ class UserViewSet(viewsets.ModelViewSet):
     user.save()
 
     return Response({'message': 'Email verified successfully'})
+  
   # Change own password
   @action(detail=False, methods=['post'])
   def change_password(self, request):

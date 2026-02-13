@@ -101,6 +101,7 @@ class UserCreateSerializer(serializers.ModelSerializer):
             'email' : {'required' : True},
             'first_name' : {'required' : True},
             'last_name' : {'required' : True},
+            'role' : {'required' : True},
         }
     # Check whether the passwords are the same
     def validate(self, attrs):

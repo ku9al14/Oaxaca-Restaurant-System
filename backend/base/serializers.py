@@ -47,7 +47,7 @@ class OrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ['id', 'table_number', 'status', 'created_at', 'items', 'total_price', 'user']
-        read_only_fields = ['total_price', 'status', 'user']
+        read_only_fields = ['total_price', 'user']
 
     def create(self, validated_data):
         items_data = validated_data.pop('order_items')

@@ -9,6 +9,7 @@ from django.conf import settings
 from .models import Category, Allergen, MenuItem, Order, OrderItem, User
 from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer
 from .permissions import IsStaffOrReadOnly
+from django.utils import timezone
 
 # Login endpoint
 @api_view(['POST'])
@@ -125,48 +126,63 @@ class MenuItemViewSet(viewsets.ModelViewSet):
         # 2. POST/PUT/PATCH/DELETE (editing menu) -> Staff Only
         return [IsStaffOrReadOnly()]
 
-# ViewSet for the 'Order' model
 class OrderViewSet(viewsets.ModelViewSet):
     serializer_class = OrderSerializer
-    permission_classes = [IsAuthenticated] # Must be logged in to order
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
-        # Staff (Waiters/Managers/Kitchen) can see ALL orders
+        # Staff roles from your model: foh (waiter), boh (kitchen)
         if user.role in ['manager', 'admin', 'foh', 'boh']:
             return Order.objects.all().order_by('-created_at')
-        # Customers can ONLY see their own orders
         return Order.objects.filter(user=user).order_by('-created_at')
 
     def perform_create(self, serializer):
-        # Automatically assign the logged-in user to the order
         serializer.save(user=self.request.user, status='pending')
 
-    # Action for changing order status after BoH accepts the order
+    # UPDATED: Waiters (foh) can now confirm orders per user story
     @action(detail=True, methods=['post'], url_path='confirm')
     def confirm_order(self, request, pk=None):
-       if request.user.role !='admin' and request.user.role !='manager' and request.user.role !='boh':
-          return Response(status=status.HTTP_403_FORBIDDEN)
-       order = self.get_object()
-       if order.status !='pending':
-          return Response({'detail' : 'Only pending orders can be confirmed.'}, status=status.HTTP_400_BAD_REQUEST)
-       order.status = 'preparing'
-       order.save()
-       serializer = self.get_serializer(order)
-       return Response(serializer.data, status=status.HTTP_200_OK)
-    
-    # Action for changing order status after BoH finishes the order
+        if request.user.role not in ['admin', 'manager', 'boh', 'foh']:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+            
+        order = self.get_object()
+        if order.status != 'pending':
+            return Response({'detail': 'Only pending orders can be confirmed.'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        order.status = 'preparing'
+        order.save()
+        return Response(self.get_serializer(order).data)
+
+    # UPDATED: Captures the time when kitchen finishes
     @action(detail=True, methods=['post'], url_path='bump')
     def bump_order(self, request, pk=None):
-       if request.user.role !='admin' and request.user.role !='manager' and request.user.role !='boh':
-          return Response(status=status.HTTP_403_FORBIDDEN)
-       order = self.get_object()
-       if order.status !='preparing':
-          return Response({'detail' : 'Only orders being prepared can be bumped.'}, status=status.HTTP_400_BAD_REQUEST)
-       order.status = 'ready'
-       order.save()
-       serializer = self.get_serializer(order)
-       return Response(serializer.data, status=status.HTTP_200_OK)
+        if request.user.role not in ['admin', 'manager', 'boh']:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+            
+        order = self.get_object()
+        if order.status != 'preparing':
+            return Response({'detail': 'Only orders being prepared can be bumped.'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        order.status = 'ready'
+        order.ready_at = timezone.now() # From your new model field
+        order.save()
+        return Response(self.get_serializer(order).data)
+
+    # NEW: Action for Waiters to mark an order as served
+    @action(detail=True, methods=['post'], url_path='deliver')
+    def deliver_order(self, request, pk=None):
+        if request.user.role not in ['admin', 'manager', 'foh']:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+            
+        order = self.get_object()
+        if order.status != 'ready':
+            return Response({'detail': 'Only ready orders can be delivered.'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        order.status = 'delivered'
+        order.delivered_at = timezone.now() # From your new model field
+        order.save()
+        return Response(self.get_serializer(order).data)
 
 
 # ViewSet for the 'User' model

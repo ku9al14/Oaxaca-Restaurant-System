@@ -34,14 +34,18 @@ interface MenuItemCardProps {
   showAddToBasket?: boolean;
 }
 
-export function MenuItemCard({ item, showAddToBasket = false }: MenuItemCardProps) {
+export function MenuItemCard({
+  item,
+  showAddToBasket = false,
+}: MenuItemCardProps) {
+
   const { addItem } = useBasket();
+
   const [available, setAvailable] = useState(true);
 
   const handleAddToBasket = (e: React.MouseEvent) => {
-    e.preventDefault(); // Prevent navigation when clicking add button
+    e.preventDefault();
     e.stopPropagation();
-    if (!available) return; // extra safety
     addItem(item);
   };
 
@@ -58,7 +62,9 @@ export function MenuItemCard({ item, showAddToBasket = false }: MenuItemCardProp
   return (
     <Link href={`/menu/${item.id}`}>
       <Card className="group overflow-hidden bg-card border-0 shadow-md hover:shadow-xl transition-shadow h-full">
+
         <div className="relative aspect-square overflow-hidden">
+
           <Image
             src={getItemImage(item)}
             alt={item.name}
@@ -75,22 +81,18 @@ export function MenuItemCard({ item, showAddToBasket = false }: MenuItemCardProp
           {showAddToBasket && (
             <Button
               onClick={handleAddToBasket}
-              disabled={!available}
               size="icon"
-              className={`absolute bottom-4 right-4 rounded-full shadow-lg transition-opacity
-                ${
-                  available
-                    ? "bg-primary hover:bg-primary/90 text-primary-foreground opacity-0 group-hover:opacity-100"
-                    : "bg-gray-400 text-white cursor-not-allowed opacity-100"
-                }`}
+              className="absolute bottom-4 right-4 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
               aria-label={`Add ${item.name} to basket`}
             >
               <Plus className="h-5 w-5" />
             </Button>
           )}
+
         </div>
 
         <CardContent className="p-6">
+
           <span className={available ? "text-green-600" : "text-red-600"}>
             {available ? "Available" : "Unavailable"}
           </span>
@@ -107,11 +109,16 @@ export function MenuItemCard({ item, showAddToBasket = false }: MenuItemCardProp
             Toggle Availability
           </Button>
 
-          <div className="flex items-start justify-between gap-2 mb-2 mt-3">
-            <h3 className="font-serif text-xl text-card-foreground">{item.name}</h3>
+          <div className="flex items-start justify-between gap-2 mb-2">
+
+            <h3 className="font-serif text-xl text-card-foreground">
+              {item.name}
+            </h3>
+
             <span className="font-serif text-lg font-semibold text-primary whitespace-nowrap">
               £{item.price}
             </span>
+
           </div>
 
           <p className="font-sans text-sm text-muted-foreground leading-relaxed mb-3 line-clamp-2">
@@ -119,13 +126,25 @@ export function MenuItemCard({ item, showAddToBasket = false }: MenuItemCardProp
           </p>
 
           <div className="flex items-center gap-3 text-xs font-sans text-muted-foreground flex-wrap">
+
             <span>{item.calories} cal</span>
-            {item.category && <span className="text-primary/70">{item.category.name}</span>}
-            {item.allergens && item.allergens.length > 0 && (
-              <span>Contains: {item.allergens.map((a) => a.name).join(", ")}</span>
+
+            {item.category && (
+              <span className="text-primary/70">
+                {item.category.name}
+              </span>
             )}
+
+            {item.allergens && item.allergens.length > 0 && (
+              <span>
+                Contains: {item.allergens.map(a => a.name).join(", ")}
+              </span>
+            )}
+
           </div>
+
         </CardContent>
+
       </Card>
     </Link>
   );

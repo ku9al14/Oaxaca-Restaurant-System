@@ -77,6 +77,7 @@ class Migration(migrations.Migration):
                 ('is_vegan', models.BooleanField(default=False)),
                 ('is_gluten_free', models.BooleanField(default=False)),
                 ('available', models.BooleanField(default=True)),
+
                 ('allergens', models.ManyToManyField(blank=True, to='base.allergen')),
                 ('category', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='items', to='base.category')),
             ],

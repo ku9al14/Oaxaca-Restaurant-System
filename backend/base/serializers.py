@@ -66,8 +66,8 @@ class OrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ['id', 'table_number', 'status', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'items', 'total_price', 'user', 'username']
-        read_only_fields = ['total_price', 'status', 'user', 'created_at', 'ready_at', 'delivered_at']
-    
+        read_only_fields = ['total_price', 'user', 'created_at', 'ready_at', 'delivered_at']
+
     def get_prep_time(self, obj):
         if obj.ready_at and obj.created_at:
             # Returns total seconds or minutes for the kitchen to finish

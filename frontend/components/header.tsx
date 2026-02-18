@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { usePathname } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
@@ -18,6 +18,23 @@ const navLinks = [
 export function Header() {
   const [isOpen, setIsOpen] = useState(false)
   const pathname = usePathname()
+  const [isStaff, setIsStaff] = useState(false)
+
+  useEffect(() => {
+    // Check if user is staff based on token or user data in localStorage
+
+    const userStr = localStorage.getItem('user');
+    if (userStr) {
+      try {
+        const user = JSON.parse(userStr);
+        if (user.role === 'admin' || user.role === 'manager' || user.role === 'foh' || user.role === 'boh' || user.is_staff) {
+          setIsStaff(true);
+        }
+      } catch (e) {
+        console.error("Failed to parse user data", e);
+      }
+    }
+  }, []);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -46,16 +63,25 @@ export function Header() {
                   key={link.href}
                   href={link.href}
                   className={`font-sans text-sm uppercase tracking-wide transition-colors
-                    ${
-                      isActive
-                        ? "text-primary font-semibold underline underline-offset-8"
-                        : "text-foreground/80 hover:text-primary"
+                    ${isActive
+                      ? "text-primary font-semibold underline underline-offset-8"
+                      : "text-foreground/80 hover:text-primary"
                     }`}
                 >
                   {link.label}
                 </Link>
               )
             })}
+
+            {/* Staff Dashboard Link */}
+            {isStaff && (
+              <Link
+                href="/admin/orders"
+                className={`font-sans text-sm uppercase tracking-wide transition-colors font-semibold text-primary`}
+              >
+                Staff Dashboard
+              </Link>
+            )}
           </nav>
 
           <div className="hidden md:flex items-center gap-4">
@@ -98,10 +124,9 @@ export function Header() {
                     key={link.href}
                     href={link.href}
                     className={`font-sans text-sm uppercase tracking-wide transition-colors
-                      ${
-                        isActive
-                          ? "text-primary font-semibold"
-                          : "text-foreground/80 hover:text-primary"
+                      ${isActive
+                        ? "text-primary font-semibold"
+                        : "text-foreground/80 hover:text-primary"
                       }`}
                     onClick={() => setIsOpen(false)}
                   >
@@ -109,6 +134,16 @@ export function Header() {
                   </Link>
                 )
               })}
+
+              {isStaff && (
+                <Link
+                  href="/admin/orders"
+                  className="font-sans text-sm uppercase tracking-wide transition-colors font-semibold text-primary"
+                  onClick={() => setIsOpen(false)}
+                >
+                  Staff Dashboard
+                </Link>
+              )}
 
               <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-sans uppercase tracking-wide w-fit">
                 Reserve a Table

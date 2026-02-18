@@ -90,7 +90,7 @@ export async function placeOrder(items: BasketItem[]): Promise<{ id: number }> {
   return response.json();
 }
 
-export async function fetchOrders(): Promise<any[]> {
+export async function fetchOrders(): Promise<import('@/types/order').Order[]> {
   const token = localStorage.getItem('auth_token');
 
   // If guest/demo user
@@ -110,6 +110,30 @@ export async function fetchOrders(): Promise<any[]> {
 
   if (!response.ok) {
     throw new Error('Failed to fetch orders');
+  }
+
+  return response.json();
+}
+
+export async function updateOrderStatus(orderId: number, status: import('@/types/order').OrderStatus): Promise<import('@/types/order').Order> {
+  const token = localStorage.getItem('auth_token');
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/orders/${orderId}/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    },
+    body: JSON.stringify({ status })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to update order status');
   }
 
   return response.json();

@@ -85,7 +85,12 @@ export function Header() {
           </nav>
 
           <div className="hidden md:flex items-center gap-4">
-            <Button variant="ghost" size="icon" asChild className="text-foreground hover:text-primary">
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild
+              className="text-foreground hover:text-primary"
+            >
               <Link href="/profile" aria-label="My Profile">
                 <User className="h-5 w-5" />
               </Link>

@@ -11,14 +11,14 @@ import { useState } from "react";
 
 // Map categories to images
 const CATEGORY_IMAGES: Record<string, string> = {
-  Drinks: "/images/hero-bowl.png",
-  Starters: "/images/food-spread.png",
-  Tacos: "/images/steak-tacos.png",
-  Burritos: "/images/taco-platter.png",
-  Mains: "/images/steak-tacos.png",
-  Sides: "/images/food-spread.png",
-  Desserts: "/images/hero-bowl.png",
-  Alcohol: "/images/taco-platter.png",
+  "Drinks": "/images/hero-bowl.png",
+  "Starters": "/images/food-spread.png",
+  "Tacos": "/images/steak-tacos.png",
+  "Burritos": "/images/taco-platter.png",
+  "Mains": "/images/steak-tacos.png",
+  "Sides": "/images/food-spread.png",
+  "Desserts": "/images/hero-bowl.png",
+  "Alcohol": "/images/taco-platter.png",
 };
 
 // Get image based on category

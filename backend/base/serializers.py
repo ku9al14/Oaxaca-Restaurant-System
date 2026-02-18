@@ -58,10 +58,22 @@ class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, source='order_items')
     username = serializers.ReadOnlyField(source='user.username')
 
+    ready_at= serializers.DateTimeField(read_only=True)
+    delivered_at = serializers.DateTimeField(read_only=True)
+    confirmed_by_staff = serializers.BooleanField(read_only=True)
+
+
     class Meta:
         model = Order
-        fields = ['id', 'table_number', 'status', 'created_at', 'items', 'total_price', 'user', 'username']
-        read_only_fields = ['total_price', 'user', 'created_at']
+        fields = ['id', 'table_number', 'status', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'items', 'total_price', 'user', 'username']
+        read_only_fields = ['total_price', 'user', 'created_at', 'ready_at', 'delivered_at']
+
+    def get_prep_time(self, obj):
+        if obj.ready_at and obj.created_at:
+            # Returns total seconds or minutes for the kitchen to finish
+            diff = obj.ready_at - obj.created_at
+            return int(diff.total_seconds() / 60)
+        return None
 
     def create(self, validated_data):
         items_data = validated_data.pop('order_items')

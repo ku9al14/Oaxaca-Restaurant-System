@@ -1,3 +1,4 @@
+from time import timezone
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 
@@ -52,6 +53,10 @@ class Order(models.Model):
         ('ready', 'Ready'),
         ('delivered', 'Delivered'),
     ]
+
+    confirmed_by_staff = models.BooleanField(default=False)
+    ready_at = models.DateTimeField(blank=True, null=True)
+    delivered_at = models.DateTimeField(blank=True, null=True)
     
     table_number = models.IntegerField()
     user = models.ForeignKey('User', on_delete=models.CASCADE, null=True, blank=True, related_name='orders')
@@ -66,6 +71,16 @@ class Order(models.Model):
 
     def __str__(self):
         return f"Order {self.id} - Table {self.table_number}"
+    
+    def mark_as_ready(self):
+        self.status = 'ready'
+        self.ready_at = timezone.now()
+        self.save()
+    
+    def mark_as_delivered(self):
+        self.status = 'delivered'
+        self.delivered_at = timezone.now()
+        self.save()
 
 # item in an order
 class OrderItem(models.Model):

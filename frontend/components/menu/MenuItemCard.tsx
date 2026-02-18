@@ -83,6 +83,18 @@ export function MenuItemCard({ item, showAddToBasket = false }: MenuItemCardProp
           <span className={available ? "text-green-600" : "text-red-600"}>
             {available ? "Available" : "Unavailable"}
           </span>
+          <Button
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setAvailable(!available);
+            }}
+            variant="outline"
+            className="mt-2 w-full"
+>
+            Toggle Availability
+          </Button>
+
           <div className="flex items-start justify-between gap-2 mb-2">
             <h3 className="font-serif text-xl text-card-foreground">{item.name}</h3>
             <span className="font-serif text-lg font-semibold text-primary whitespace-nowrap">

@@ -190,12 +190,14 @@ export function MenuItemCard({ item, showAddToBasket = false, onStockUpdate }: M
     <Link href={`/menu/${item.id}`}>
       <Card className={`group overflow-hidden bg-card border-0 shadow-md hover:shadow-xl transition-shadow h-full ${!isAvailable ? 'opacity-75' : ''}`}>
         <div className="relative aspect-square overflow-hidden">
+
           <Image
             src={getItemImage(item)}
             alt={item.name}
             fill
             className={`object-cover group-hover:scale-105 transition-transform duration-500 ${!isAvailable ? 'grayscale' : ''}`}
           />
+
           {tag && (
             <span className="absolute top-4 left-4 bg-primary text-primary-foreground font-sans text-xs uppercase tracking-wide px-3 py-1 rounded-full">
               {tag}
@@ -250,21 +252,31 @@ export function MenuItemCard({ item, showAddToBasket = false, onStockUpdate }: M
               </Button>
             </div>
           )}
+
         </div>
+
         <CardContent className="p-6">
           <div className="mb-2">
             {getStockBadge()}
           </div>
           <div className="flex items-start justify-between gap-2 mb-2">
-            <h3 className="font-serif text-xl text-card-foreground">{item.name}</h3>
+
+            <h3 className="font-serif text-xl text-card-foreground">
+              {item.name}
+            </h3>
+
             <span className="font-serif text-lg font-semibold text-primary whitespace-nowrap">
               £{item.price}
             </span>
+
           </div>
+
           <p className="font-sans text-sm text-muted-foreground leading-relaxed mb-3 line-clamp-2">
             {item.description}
           </p>
+
           <div className="flex items-center gap-3 text-xs font-sans text-muted-foreground flex-wrap">
+
             <span>{item.calories} cal</span>
             {item.category_details && (
               <span className="text-primary/70">{item.category_details.name}</span>
@@ -272,8 +284,11 @@ export function MenuItemCard({ item, showAddToBasket = false, onStockUpdate }: M
             {item.allergen_details && item.allergen_details.length > 0 && (
               <span>Contains: {item.allergen_details.map(a => a.name).join(", ")}</span>
             )}
+
           </div>
+
         </CardContent>
+
       </Card>
     </Link>
   );

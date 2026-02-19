@@ -41,7 +41,18 @@ export default function MenuPage() {
       try {
         setLoading(true);
         setError(null);
-        const response = await fetch(`${API_BASE_URL}/menu-items/`);
+
+        // Get auth token to receive staff-only fields
+        const token = localStorage.getItem('auth_token');
+        const headers: HeadersInit = {
+          'Content-Type': 'application/json',
+        };
+
+        if (token) {
+          headers['Authorization'] = `Token ${token}`;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/menu-items/`, { headers });
         if (!response.ok) {
           throw new Error('Failed to load menu items');
         }
@@ -74,7 +85,7 @@ export default function MenuPage() {
     if (filters.excludeAllergens.length > 0) {
       items = items.filter((item) => {
         // Check if item contains any of the excluded allergens
-        return !item.allergens.some((allergen) =>
+        return !item.allergen_details.some((allergen) =>
           filters.excludeAllergens.includes(allergen.name)
         );
       });

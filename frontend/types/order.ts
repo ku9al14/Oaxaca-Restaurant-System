@@ -1,4 +1,4 @@
-export type OrderStatus = 'pending' | 'ready' | 'delivered';
+export type OrderStatus = 'pending' | 'preparing' | 'ready' | 'delivered';
 
 export interface OrderItem {
     id: number;
@@ -17,6 +17,10 @@ export interface OrderItem {
             id: number;
             name: string;
         }[];
+        allergen_details?: {
+            id: number;
+            name: string;
+        }[];
     };
     quantity: number;
 }
@@ -26,7 +30,11 @@ export interface Order {
     table_number: number;
     status: OrderStatus;
     created_at: string;
+    ready_at?: string;
+    delivered_at?: string;
+    confirmed_by_staff?: boolean;
     items: OrderItem[];
     total_price: string;
     user: number;
+    username?: string;
 }

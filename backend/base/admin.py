@@ -9,10 +9,18 @@ class UserAdmin(admin.ModelAdmin):
 
 # 2. Custom Menu Item Admin (New features!)
 class MenuItemAdmin(admin.ModelAdmin):
-    list_display = ('name', 'category', 'price', 'available') # See status at a glance
-    list_filter = ('category', 'available') # Filter sidebar
-    search_fields = ('name',) 
-    list_editable = ('available',) # Toggle availability without opening the edit page!
+    list_display = ('name', 'category', 'price', 'stock_quantity', 'is_available', 'is_low_stock_display')
+    list_filter = ('category',)
+    search_fields = ('name',)
+    list_editable = ('stock_quantity',)  # Edit stock directly from list view
+
+    @admin.display(boolean=True, description='Available')
+    def is_available(self, obj):
+        return obj.available
+
+    @admin.display(boolean=True, description='Low Stock')
+    def is_low_stock_display(self, obj):
+        return obj.is_low_stock
 
 # 3. Order Item Inline (The Magic Part)
 # This allows you to see the food items INSIDE the Order page

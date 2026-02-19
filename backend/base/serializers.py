@@ -22,21 +22,56 @@ class MenuItemSerializer(serializers.ModelSerializer):
     # Make category writable in the API Without this the browsable API
     # form omitted the field / treated it as read-only causing NOT NULL errors on create
     category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.all(), write_only=True)
-    
+
     # We add these to handle the read/write conflict safely
     category_details = CategorySerializer(source='category', read_only=True)
     allergen_details = AllergenSerializer(source='allergens', many=True, read_only=True)
     allergens = serializers.PrimaryKeyRelatedField(queryset=Allergen.objects.all(), many=True, write_only=True, required=False)
 
+    # Computed property fields
+    available = serializers.SerializerMethodField()
+    is_low_stock = serializers.SerializerMethodField()
+
     class Meta:
         model = MenuItem
         fields = [
-            'id', 'name', 'description', 'price', 
-            'category', 'category_details', 
-            'image', 'calories', 'is_vegetarian', 'is_vegan', 'is_gluten_free', 
-            'allergens', 'allergen_details', 'available'
+            'id', 'name', 'description', 'price',
+            'category', 'category_details',
+            'image', 'calories', 'is_vegetarian', 'is_vegan', 'is_gluten_free',
+            'allergens', 'allergen_details',
+            'available', 'stock_quantity', 'low_stock_threshold', 'is_low_stock'
         ]
-        # depth = 1  <-- Removed this because we are manually handling nested fields now
+
+    def get_available(self, obj):
+        """Return computed available property"""
+        return obj.available
+
+    def get_is_low_stock(self, obj):
+        """Return computed is_low_stock property"""
+        return obj.is_low_stock
+
+    def to_representation(self, instance):
+        """
+        Role-based field visibility:
+        - Customers: see available (boolean) only
+        - Staff/Admin: see stock_quantity, low_stock_threshold, is_low_stock
+        """
+        data = super().to_representation(instance)
+        request = self.context.get('request')
+
+        # If no request context or user is not staff, hide stock details
+        if not request or not request.user.is_authenticated:
+            # Customer view - hide stock details
+            data.pop('stock_quantity', None)
+            data.pop('low_stock_threshold', None)
+            data.pop('is_low_stock', None)
+        elif hasattr(request.user, 'role') and request.user.role not in ['admin', 'manager', 'foh', 'boh']:
+            # Authenticated customer - hide stock details
+            data.pop('stock_quantity', None)
+            data.pop('low_stock_threshold', None)
+            data.pop('is_low_stock', None)
+
+        return data
 
 # Serializer for the 'OrderItem' model
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -77,22 +112,34 @@ class OrderSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         items_data = validated_data.pop('order_items')
-        
+
         # Create order (user is passed automatically by view)
         order = Order.objects.create(**validated_data)
-        
-        # Calculate total price
+
+        # Calculate total price and decrement stock
         total_price = 0
         for item_data in items_data:
             menu_item = item_data['menu_item']
             quantity = item_data['quantity']
-            
+
+            # Check stock availability
+            if menu_item.stock_quantity < quantity:
+                # Rollback the order creation
+                order.delete()
+                raise serializers.ValidationError({
+                    'items': f'"{menu_item.name}" has insufficient stock. Only {menu_item.stock_quantity} available.'
+                })
+
             OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity)
             total_price += menu_item.price * quantity
-        
+
+            # Decrement stock
+            menu_item.stock_quantity -= quantity
+            menu_item.save()
+
         order.total_price = total_price
         order.save()
-        
+
         return order
 
 # Serializer for the 'User' model

@@ -12,10 +12,10 @@ interface MenuItem {
   description: string
   price: string
   image: string | null
-  category: {
+  category_details: {
     id: number
     name: string
-  }
+  } | null
 }
 
 // Fallback images based on category
@@ -37,7 +37,7 @@ function getItemImage(item: MenuItem): string {
     }
     return item.image
   }
-  return CATEGORY_IMAGES[item.category?.name] || "/images/food-spread.png"
+  return CATEGORY_IMAGES[item.category_details?.name ?? ""] || "/images/food-spread.png"
 }
 
 export function Menu() {
@@ -98,9 +98,9 @@ export function Menu() {
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                  {item.category && (
+                  {item.category_details && (
                     <span className="absolute top-4 left-4 bg-primary text-primary-foreground font-sans text-xs uppercase tracking-wide px-3 py-1 rounded-full">
-                      {item.category.name}
+                      {item.category_details.name}
                     </span>
                   )}
                 </div>

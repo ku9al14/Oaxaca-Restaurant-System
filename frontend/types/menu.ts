@@ -12,19 +12,27 @@ export interface Allergen {
   name: string;
 }
 
-// Matches Django MenuItem model with depth=1 serialization
+// Matches Django MenuItem model serialization
+// Note: API returns category_details/allergen_details for read operations
 export interface MenuItem {
   id: number;
   name: string;
   description: string;
   price: string; // DecimalField serializes as string
-  category: Category;
+  category_details: Category | null; // From API read
+  category?: number; // For API writes (category ID)
   image: string | null;
   calories: number;
   is_vegetarian: boolean;
   is_vegan: boolean;
   is_gluten_free: boolean;
-  allergens: Allergen[];
+  allergen_details: Allergen[]; // From API read
+  allergens?: number[]; // For API writes (allergen IDs)
+  available: boolean; // Computed from stock_quantity > 0
+  // Staff-only fields (may be undefined for customers)
+  stock_quantity?: number;
+  low_stock_threshold?: number;
+  is_low_stock?: boolean;
 }
 
 // For basket functionality

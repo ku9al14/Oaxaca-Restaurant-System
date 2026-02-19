@@ -126,6 +126,41 @@ class MenuItemViewSet(viewsets.ModelViewSet):
         # 2. POST/PUT/PATCH/DELETE (editing menu) -> Staff Only
         return [IsStaffOrReadOnly()]
 
+    @action(detail=True, methods=['patch'], url_path='update-stock')
+    def update_stock(self, request, pk=None):
+        """
+        Update stock quantity for a menu item.
+        Accepts either { "quantity": 10 } to set absolute value
+        or { "increment": -2 } to adjust by relative amount
+        """
+        if request.user.role not in ['admin', 'manager', 'foh', 'boh']:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        menu_item = self.get_object()
+
+        # Absolute quantity update
+        if 'quantity' in request.data:
+            new_quantity = request.data['quantity']
+            if not isinstance(new_quantity, int) or new_quantity < 0:
+                return Response({'detail': 'Quantity must be a non-negative integer.'}, status=status.HTTP_400_BAD_REQUEST)
+            menu_item.stock_quantity = new_quantity
+
+        # Relative increment/decrement
+        elif 'increment' in request.data:
+            increment = request.data['increment']
+            if not isinstance(increment, int):
+                return Response({'detail': 'Increment must be an integer.'}, status=status.HTTP_400_BAD_REQUEST)
+            new_quantity = menu_item.stock_quantity + increment
+            if new_quantity < 0:
+                return Response({'detail': 'Cannot reduce stock below zero.'}, status=status.HTTP_400_BAD_REQUEST)
+            menu_item.stock_quantity = new_quantity
+
+        else:
+            return Response({'detail': 'Must provide either "quantity" or "increment".'}, status=status.HTTP_400_BAD_REQUEST)
+
+        menu_item.save()
+        return Response(self.get_serializer(menu_item).data)
+
 class OrderViewSet(viewsets.ModelViewSet):
     serializer_class = OrderSerializer
     permission_classes = [IsAuthenticated]
@@ -174,15 +209,46 @@ class OrderViewSet(viewsets.ModelViewSet):
     def deliver_order(self, request, pk=None):
         if request.user.role not in ['admin', 'manager', 'foh']:
             return Response(status=status.HTTP_403_FORBIDDEN)
-            
+
         order = self.get_object()
         if order.status != 'ready':
             return Response({'detail': 'Only ready orders can be delivered.'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         order.status = 'delivered'
         order.delivered_at = timezone.now() # From your new model field
         order.save()
         return Response(self.get_serializer(order).data)
+
+    # NEW: Cancel order and restore stock
+    @action(detail=True, methods=['post'], url_path='cancel')
+    def cancel_order(self, request, pk=None):
+        """
+        Cancel an order and restore stock quantities.
+        Only pending or preparing orders can be cancelled.
+        """
+        order = self.get_object()
+
+        # Permission check: customers can cancel own orders, staff can cancel any
+        if order.user != request.user and request.user.role not in ['admin', 'manager', 'foh', 'boh']:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        # Can only cancel pending or preparing orders
+        if order.status not in ['pending', 'preparing']:
+            return Response(
+                {'detail': 'Only pending or preparing orders can be cancelled.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Restore stock for all items in the order
+        for order_item in order.order_items.all():
+            menu_item = order_item.menu_item
+            menu_item.stock_quantity += order_item.quantity
+            menu_item.save()
+
+        # Delete the order
+        order.delete()
+
+        return Response({'message': 'Order cancelled and stock restored successfully.'}, status=status.HTTP_200_OK)
 
 
 # ViewSet for the 'User' model

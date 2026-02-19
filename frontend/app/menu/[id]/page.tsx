@@ -26,7 +26,7 @@ function getItemImage(item: MenuItem): string {
   if (item.image && !item.image.startsWith("http")) {
     return item.image;
   }
-  return CATEGORY_IMAGES[item.category?.name] || "/images/food-spread.png";
+  return CATEGORY_IMAGES[item.category_details?.name ?? ""] || "/images/food-spread.png";
 }
 
 interface PageProps {
@@ -104,9 +104,11 @@ export default async function MenuItemPage({ params }: PageProps) {
             {/* Details */}
             <div className="flex flex-col lg:py-4">
               {/* Category Badge */}
-              <span className="font-sans text-primary uppercase tracking-widest text-sm font-medium mb-3">
-                {item.category.name}
-              </span>
+              {item.category_details && (
+                <span className="font-sans text-primary uppercase tracking-widest text-sm font-medium mb-3">
+                  {item.category_details.name}
+                </span>
+              )}
 
               {/* Name */}
               <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl text-foreground mb-4 leading-tight">
@@ -150,14 +152,14 @@ export default async function MenuItemPage({ params }: PageProps) {
               </div>
 
               {/* Allergens as Tags */}
-              {item.allergens && item.allergens.length > 0 && (
+              {item.allergen_details && item.allergen_details.length > 0 && (
                 <div className="mb-8">
                   <p className="font-sans text-sm text-muted-foreground mb-3 flex items-center gap-2">
                     <AlertTriangle className="h-4 w-4" />
                     Contains allergens:
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {item.allergens.map((allergen) => (
+                    {item.allergen_details.map((allergen) => (
                       <span
                         key={allergen.id}
                         className="inline-flex items-center px-3 py-1.5 rounded-full bg-orange-50 text-orange-700 font-sans text-sm border border-orange-200"

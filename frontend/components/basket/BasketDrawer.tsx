@@ -28,7 +28,7 @@ function getItemImage(item: MenuItem): string {
   if (item.image && !item.image.startsWith("http")) {
     return item.image;
   }
-  return CATEGORY_IMAGES[item.category?.name] || "/images/food-spread.png";
+  return CATEGORY_IMAGES[item.category_details?.name ?? ""] || "/images/food-spread.png";
 }
 
 export function BasketDrawer() {
@@ -49,12 +49,23 @@ export function BasketDrawer() {
     try {
       setIsSubmitting(true);
       const order = await placeOrder(state.items);
+      clearBasket();
       closeDrawer();
       toast.success("Order placed successfully!");
       router.push('/order-confirmation?orderId=' + order.id);
     } catch (error) {
       console.error(error);
-      toast.error(error instanceof Error ? error.message : "Failed to place order");
+      const errorMessage = error instanceof Error ? error.message : "Failed to place order";
+
+      // Check if it's a stock availability error
+      if (errorMessage.includes('insufficient stock') || errorMessage.includes('not available')) {
+        toast.error(errorMessage, {
+          description: "Please adjust your order quantities or remove unavailable items.",
+          duration: 5000,
+        });
+      } else {
+        toast.error(errorMessage);
+      }
     } finally {
       setIsSubmitting(false);
     }

@@ -233,8 +233,11 @@ POST /api/users/
 | `/orders/` | GET | Yes | List all orders |
 | `/orders/` | POST | Yes | Create order |
 | `/orders/{id}/` | GET | Yes | Get order details |
-| `/orders/{id}/` | PATCH | Yes | Update order status |
+| `/orders/{id}/` | PATCH | Yes | Update order details |
 | `/orders/{id}/` | DELETE | Yes | Delete order |
+| `/orders/{id}/confirm/` | POST | Yes | Change order status from 'pending' to 'preparing' |
+| `/orders/{id}/bump/` | POST | Yes | Change order status from 'preparing' to 'ready' |
+| `/orders/{id}/deliver/` | POST | Yes | Change order status from 'ready' to 'delivered' |
 
 **Order Format:**
 ```json

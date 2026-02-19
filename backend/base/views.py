@@ -8,7 +8,8 @@ from django.core.mail import send_mail
 from django.conf import settings
 from .models import Category, Allergen, MenuItem, Order, OrderItem, User
 from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer
-
+from .permissions import IsStaffOrReadOnly
+from django.utils import timezone
 
 # Login endpoint
 @api_view(['POST'])
@@ -98,7 +99,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
     # Allow anyone to view categories, but require auth for modifications
     if self.action in ['list', 'retrieve']:
       return [AllowAny()]
-    return [IsAuthenticated()]
+    return [IsStaffOrReadOnly()]
 
 # ViewSet for the 'Allergen' model
 class AllergenViewSet(viewsets.ModelViewSet):
@@ -109,35 +110,146 @@ class AllergenViewSet(viewsets.ModelViewSet):
     # Allow anyone to view allergens, but require auth for modifications
     if self.action in ['list', 'retrieve']:
       return [AllowAny()]
-    return [IsAuthenticated()]
+    return [IsStaffOrReadOnly()]
 
 # ViewSet for the 'MenuItem' model
 class MenuItemViewSet(viewsets.ModelViewSet):
-  queryset = MenuItem.objects.all()
-  serializer_class = MenuItemSerializer
+    queryset = MenuItem.objects.all()
+    serializer_class = MenuItemSerializer
+    filter_backends = [filters.SearchFilter]
+    search_fields = ['name', 'category__name']
 
-  def get_permissions(self):
-    # Allow anyone to view menu items, but require auth for modifications
-    if self.action in ['list', 'retrieve']:
-      return [AllowAny()]
-    return [IsAuthenticated()]
+    def get_permissions(self):
+        # 1. GET requests (viewing menu) -> Allow Any
+        if self.action in ['list', 'retrieve']:
+            return [AllowAny()]
+        # 2. POST/PUT/PATCH/DELETE (editing menu) -> Staff Only
+        return [IsStaffOrReadOnly()]
 
-# ViewSet for the 'Order' model
+    @action(detail=True, methods=['patch'], url_path='update-stock')
+    def update_stock(self, request, pk=None):
+        """
+        Update stock quantity for a menu item.
+        Accepts either { "quantity": 10 } to set absolute value
+        or { "increment": -2 } to adjust by relative amount
+        """
+        if request.user.role not in ['admin', 'manager', 'foh', 'boh']:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        menu_item = self.get_object()
+
+        # Absolute quantity update
+        if 'quantity' in request.data:
+            new_quantity = request.data['quantity']
+            if not isinstance(new_quantity, int) or new_quantity < 0:
+                return Response({'detail': 'Quantity must be a non-negative integer.'}, status=status.HTTP_400_BAD_REQUEST)
+            menu_item.stock_quantity = new_quantity
+
+        # Relative increment/decrement
+        elif 'increment' in request.data:
+            increment = request.data['increment']
+            if not isinstance(increment, int):
+                return Response({'detail': 'Increment must be an integer.'}, status=status.HTTP_400_BAD_REQUEST)
+            new_quantity = menu_item.stock_quantity + increment
+            if new_quantity < 0:
+                return Response({'detail': 'Cannot reduce stock below zero.'}, status=status.HTTP_400_BAD_REQUEST)
+            menu_item.stock_quantity = new_quantity
+
+        else:
+            return Response({'detail': 'Must provide either "quantity" or "increment".'}, status=status.HTTP_400_BAD_REQUEST)
+
+        menu_item.save()
+        return Response(self.get_serializer(menu_item).data)
+
 class OrderViewSet(viewsets.ModelViewSet):
-  queryset = Order.objects.all()
-  serializer_class = OrderSerializer
-  permission_classes = [IsAuthenticated]
+    serializer_class = OrderSerializer
+    permission_classes = [IsAuthenticated]
 
-  def get_queryset(self):
-      user = self.request.user
-      # If user is staff/admin, they might see all orders (optional, but good for testing)
-      if user.is_staff:
-          return Order.objects.all()
-      # Regular users only see their own orders
-      return Order.objects.filter(user=user)
+    def get_queryset(self):
+        user = self.request.user
+        # Staff roles from your model: foh (waiter), boh (kitchen)
+        if user.role in ['manager', 'admin', 'foh', 'boh']:
+            return Order.objects.all().order_by('-created_at')
+        return Order.objects.filter(user=user).order_by('-created_at')
 
-  def perform_create(self, serializer):
-      serializer.save(user=self.request.user)
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user, status='pending')
+
+    # UPDATED: Waiters (foh) can now confirm orders per user story
+    @action(detail=True, methods=['post'], url_path='confirm')
+    def confirm_order(self, request, pk=None):
+        if request.user.role not in ['admin', 'manager', 'boh', 'foh']:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+            
+        order = self.get_object()
+        if order.status != 'pending':
+            return Response({'detail': 'Only pending orders can be confirmed.'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        order.status = 'preparing'
+        order.save()
+        return Response(self.get_serializer(order).data)
+
+    # UPDATED: Captures the time when kitchen finishes
+    @action(detail=True, methods=['post'], url_path='bump')
+    def bump_order(self, request, pk=None):
+        if request.user.role not in ['admin', 'manager', 'boh']:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+            
+        order = self.get_object()
+        if order.status != 'preparing':
+            return Response({'detail': 'Only orders being prepared can be bumped.'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        order.status = 'ready'
+        order.ready_at = timezone.now() # From your new model field
+        order.save()
+        return Response(self.get_serializer(order).data)
+
+    # NEW: Action for Waiters to mark an order as served
+    @action(detail=True, methods=['post'], url_path='deliver')
+    def deliver_order(self, request, pk=None):
+        if request.user.role not in ['admin', 'manager', 'foh']:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        order = self.get_object()
+        if order.status != 'ready':
+            return Response({'detail': 'Only ready orders can be delivered.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        order.status = 'delivered'
+        order.delivered_at = timezone.now() # From your new model field
+        order.save()
+        return Response(self.get_serializer(order).data)
+
+    # NEW: Cancel order and restore stock
+    @action(detail=True, methods=['post'], url_path='cancel')
+    def cancel_order(self, request, pk=None):
+        """
+        Cancel an order and restore stock quantities.
+        Only pending or preparing orders can be cancelled.
+        """
+        order = self.get_object()
+
+        # Permission check: customers can cancel own orders, staff can cancel any
+        if order.user != request.user and request.user.role not in ['admin', 'manager', 'foh', 'boh']:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        # Can only cancel pending or preparing orders
+        if order.status not in ['pending', 'preparing']:
+            return Response(
+                {'detail': 'Only pending or preparing orders can be cancelled.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Restore stock for all items in the order
+        for order_item in order.order_items.all():
+            menu_item = order_item.menu_item
+            menu_item.stock_quantity += order_item.quantity
+            menu_item.save()
+
+        # Delete the order
+        order.delete()
+
+        return Response({'message': 'Order cancelled and stock restored successfully.'}, status=status.HTTP_200_OK)
+
 
 # ViewSet for the 'User' model
 class UserViewSet(viewsets.ModelViewSet):
@@ -145,11 +257,13 @@ class UserViewSet(viewsets.ModelViewSet):
   serializer_class = UserSerializer
   filter_backends = [filters.SearchFilter]
   search_fields = ['username', 'email', 'first_name', 'last_name']
+
   # Choose between viewing or creating model
   def get_serializer_class(self):
     if self.action == 'create':
       return UserCreateSerializer
     return UserSerializer
+  
   # Limit permissions based on role
   def get_permissions(self):
     if self.action == 'create':
@@ -159,6 +273,7 @@ class UserViewSet(viewsets.ModelViewSet):
     elif self.action == 'verify_email':
       return [AllowAny()]
     return [IsAuthenticated()]
+  
   # Filter roles by own role
   def get_queryset(self):
     queryset = User.objects.all()
@@ -166,11 +281,18 @@ class UserViewSet(viewsets.ModelViewSet):
     if role:
       queryset = queryset.filter(role=role)
     return queryset
+  
   # Overwrite create method to add token and send verification email
   def create(self, request):
     serializer = self.get_serializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     user = serializer.save()
+
+    # Set permissions based on role
+    if (user.role=='boh' or user.role=='foh' or user.role=='manager' or user.role=='admin'):
+       user.is_staff = True
+    if (user.role=='admin'):
+       user.is_superuser = True
 
     # Generate verification token
     user.verification_token = str(uuid.uuid4())
@@ -192,17 +314,20 @@ class UserViewSet(viewsets.ModelViewSet):
         'token': token.key,
         'message': 'Verification email sent'
     }, status=status.HTTP_201_CREATED)
+  
   # Overwrite update to limit based on role
   def update(self, request, *args, **kwargs):
     user = self.get_object()
     if user != request.user and not request.user.is_staff:
       return Response({'error' : "You can only update your own profile"}, status=status.HTTP_403_FORBIDDEN)
     return super().update(request, *args, **kwargs)
+  
   # Display own profile
   @action(detail=False, methods=['get'])
   def me(self, request):
     serializer = self.get_serializer(request.user)
     return Response(serializer.data)
+  
   # Verify email
   @action(detail=False, methods=['post'])
   def verify_email(self, request):
@@ -217,6 +342,7 @@ class UserViewSet(viewsets.ModelViewSet):
     user.save()
 
     return Response({'message': 'Email verified successfully'})
+  
   # Change own password
   @action(detail=False, methods=['post'])
   def change_password(self, request):

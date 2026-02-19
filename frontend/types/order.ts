@@ -1,0 +1,40 @@
+export type OrderStatus = 'pending' | 'preparing' | 'ready' | 'delivered';
+
+export interface OrderItem {
+    id: number;
+    menu_item_id: number;
+    menu_item: {
+        id: number;
+        name: string;
+        description: string;
+        price: string;
+        image: string | null;
+        category: {
+            id: number;
+            name: string;
+        };
+        allergens: {
+            id: number;
+            name: string;
+        }[];
+        allergen_details?: {
+            id: number;
+            name: string;
+        }[];
+    };
+    quantity: number;
+}
+
+export interface Order {
+    id: number;
+    table_number: number;
+    status: OrderStatus;
+    created_at: string;
+    ready_at?: string;
+    delivered_at?: string;
+    confirmed_by_staff?: boolean;
+    items: OrderItem[];
+    total_price: string;
+    user: number;
+    username?: string;
+}

@@ -78,19 +78,35 @@ export async function placeOrder(items: BasketItem[]): Promise<{ id: number }> {
     body: JSON.stringify({
       table_number: 1, // Default to table 1 for now
       items: orderItems,
-      total_price: 0
     })
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.detail || 'Failed to place order');
+    let errorData;
+    const contentType = response.headers.get("content-type");
+
+    if (contentType && contentType.includes("application/json")) {
+      errorData = await response.json();
+    } else {
+      // If not JSON, get text
+      const text = await response.text();
+      errorData = { detail: text || `HTTP ${response.status}: ${response.statusText}` };
+    }
+
+    console.error('Order API error:', errorData);
+    console.error('Response status:', response.status);
+
+    // Handle validation errors which come as an object
+    if (errorData.items) {
+      throw new Error(Array.isArray(errorData.items) ? errorData.items[0] : errorData.items);
+    }
+    throw new Error(errorData.detail || errorData.error || JSON.stringify(errorData) || 'Failed to place order');
   }
 
   return response.json();
 }
 
-export async function fetchOrders(): Promise<any[]> {
+export async function fetchOrders(): Promise<import('@/types/order').Order[]> {
   const token = localStorage.getItem('auth_token');
 
   // If guest/demo user
@@ -110,6 +126,176 @@ export async function fetchOrders(): Promise<any[]> {
 
   if (!response.ok) {
     throw new Error('Failed to fetch orders');
+  }
+
+  return response.json();
+}
+
+export async function updateOrderStatus(orderId: number, status: import('@/types/order').OrderStatus): Promise<import('@/types/order').Order> {
+  const token = localStorage.getItem('auth_token');
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/orders/${orderId}/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    },
+    body: JSON.stringify({ status })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to update order status');
+  }
+
+  return response.json();
+}
+
+// Confirm order (pending -> preparing)
+export async function confirmOrder(orderId: number): Promise<import('@/types/order').Order> {
+  const token = localStorage.getItem('auth_token');
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/orders/${orderId}/confirm/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to confirm order');
+  }
+
+  return response.json();
+}
+
+// Bump order (preparing -> ready) - Kitchen marks order ready
+export async function bumpOrder(orderId: number): Promise<import('@/types/order').Order> {
+  const token = localStorage.getItem('auth_token');
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/orders/${orderId}/bump/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to mark order ready');
+  }
+
+  return response.json();
+}
+
+// Deliver order (ready -> delivered) - Waiter delivers order
+export async function deliverOrder(orderId: number): Promise<import('@/types/order').Order> {
+  const token = localStorage.getItem('auth_token');
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/orders/${orderId}/deliver/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to deliver order');
+  }
+
+  return response.json();
+}
+
+// Cancel order and restore stock
+export async function cancelOrder(orderId: number): Promise<{ message: string }> {
+  const token = localStorage.getItem('auth_token');
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/orders/${orderId}/cancel/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to cancel order');
+  }
+
+  return response.json();
+}
+
+// Update menu item stock
+export async function updateMenuItemStock(itemId: number, quantity: number): Promise<import('@/types/menu').MenuItem> {
+  const token = localStorage.getItem('auth_token');
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/menu-items/${itemId}/update-stock/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    },
+    body: JSON.stringify({ quantity })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to update stock');
+  }
+
+  return response.json();
+}
+
+// Increment/decrement menu item stock
+export async function incrementStock(itemId: number, increment: number): Promise<import('@/types/menu').MenuItem> {
+  const token = localStorage.getItem('auth_token');
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/menu-items/${itemId}/update-stock/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    },
+    body: JSON.stringify({ increment })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to update stock');
   }
 
   return response.json();

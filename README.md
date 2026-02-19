@@ -107,6 +107,7 @@ Frontend runs at: `http://localhost:3000/`
 |----------|--------|-------------|
 | `/orders/` | GET/POST | List/create orders |
 | `/orders/{id}/` | GET/PATCH | Get/update order |
+| `/orders/{id}/{[confirm, bump, deliver]}/` | POST | Update order status |
 
 **Full API documentation**: [backend/README.md](backend/README.md)
 

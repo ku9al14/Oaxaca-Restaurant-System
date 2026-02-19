@@ -4,6 +4,7 @@ import { Playfair_Display, Lato } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { Toaster } from 'sonner'
 import { BasketProvider } from '@/contexts/BasketContext'
+import { AuthProvider } from '@/contexts/AuthContext'
 import { BasketDrawer } from '@/components/basket/BasketDrawer'
 import './globals.css'
 
@@ -40,10 +41,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`font-sans antialiased`}>
-        <BasketProvider>
-          {children}
-          <BasketDrawer />
-        </BasketProvider>
+        <AuthProvider>
+          <BasketProvider>
+            {children}
+            <BasketDrawer />
+          </BasketProvider>
+        </AuthProvider>
         <Analytics />
         <Toaster />
       </body>

@@ -1,3 +1,4 @@
+from time import timezone
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 
@@ -22,22 +23,36 @@ class Allergen(models.Model):
 class MenuItem(models.Model):
     name = models.CharField(max_length=100)
     description = models.TextField()
-    price = models.DecimalField(max_digits=6, decimal_places=2) 
-    
+    price = models.DecimalField(max_digits=6, decimal_places=2)
+
     #link to category
     category = models.ForeignKey(Category, related_name='items', on_delete=models.CASCADE)
-    
+
     #images
     image = models.ImageField(upload_to='menu_images/', blank=True, null=True)
-    
+
     # dietary information
     calories = models.IntegerField(help_text="kCal")
     is_vegetarian = models.BooleanField(default=False)
     is_vegan = models.BooleanField(default=False)
     is_gluten_free = models.BooleanField(default=False)
-    
+
+    # Stock tracking - stock_quantity determines availability
+    stock_quantity = models.IntegerField(default=10, help_text="Current stock count")
+    low_stock_threshold = models.IntegerField(default=5, help_text="Alert when stock falls below this")
+
     #link of items to allergens
     allergens = models.ManyToManyField(Allergen, blank=True)
+
+    @property
+    def available(self):
+        """Item is available if stock > 0"""
+        return self.stock_quantity > 0
+
+    @property
+    def is_low_stock(self):
+        """True if stock is below threshold but not zero"""
+        return 0 < self.stock_quantity <= self.low_stock_threshold
 
     def __str__(self):
         return self.name
@@ -46,9 +61,14 @@ class MenuItem(models.Model):
 class Order(models.Model):
     STATUS_CHOICES = [
         ('pending', 'Pending'),
+        ('preparing', 'Preparing'),
         ('ready', 'Ready'),
         ('delivered', 'Delivered'),
     ]
+
+    confirmed_by_staff = models.BooleanField(default=False)
+    ready_at = models.DateTimeField(blank=True, null=True)
+    delivered_at = models.DateTimeField(blank=True, null=True)
     
     table_number = models.IntegerField()
     user = models.ForeignKey('User', on_delete=models.CASCADE, null=True, blank=True, related_name='orders')
@@ -63,6 +83,16 @@ class Order(models.Model):
 
     def __str__(self):
         return f"Order {self.id} - Table {self.table_number}"
+    
+    def mark_as_ready(self):
+        self.status = 'ready'
+        self.ready_at = timezone.now()
+        self.save()
+    
+    def mark_as_delivered(self):
+        self.status = 'delivered'
+        self.delivered_at = timezone.now()
+        self.save()
 
 # item in an order
 class OrderItem(models.Model):

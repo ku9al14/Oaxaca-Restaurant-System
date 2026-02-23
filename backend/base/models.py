@@ -66,6 +66,11 @@ class Order(models.Model):
         ('delivered', 'Delivered'),
     ]
 
+    LOCATION_CHOICES = [
+        ('takeaway', 'Take-away'),
+        ('eatin', 'Eat-in'),
+    ]
+
     confirmed_by_staff = models.BooleanField(default=False)
     ready_at = models.DateTimeField(blank=True, null=True)
     delivered_at = models.DateTimeField(blank=True, null=True)
@@ -73,6 +78,7 @@ class Order(models.Model):
     table_number = models.IntegerField()
     user = models.ForeignKey('User', on_delete=models.CASCADE, null=True, blank=True, related_name='orders')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    location = models.CharField(max_length=20, choices=LOCATION_CHOICES, default='takeaway')
     created_at = models.DateTimeField(auto_now_add=True)
     
     # store of items ordered

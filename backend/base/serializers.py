@@ -100,7 +100,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ['id', 'table_number', 'status', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'items', 'total_price', 'user', 'username']
+        fields = ['id', 'table_number', 'status', 'location', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'items', 'total_price', 'user', 'username']
         read_only_fields = ['total_price', 'user', 'created_at', 'ready_at', 'delivered_at']
 
     def get_prep_time(self, obj):

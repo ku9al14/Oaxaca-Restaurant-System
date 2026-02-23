@@ -6,8 +6,8 @@ from rest_framework.permissions import IsAuthenticated, IsAdminUser, AllowAny
 from rest_framework.authtoken.models import Token
 from django.core.mail import send_mail
 from django.conf import settings
-from .models import Category, Allergen, MenuItem, Order, OrderItem, User
-from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table
+from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer, TableSerializer
 from .permissions import IsStaffOrReadOnly
 from django.utils import timezone
 
@@ -356,3 +356,12 @@ class UserViewSet(viewsets.ModelViewSet):
     user.set_password(new_password)
     user.save()
     return Response({'message' : "Password changed"})
+
+class TableViewSet(viewsets.ModelViewSet):
+   queryset = Table.objects.all()
+   serializer_class = TableSerializer
+
+   def get_permissions(self):
+      if self.action in ['list', 'retrieve']:
+         return [IsAuthenticated()]
+      return [IsStaffOrReadOnly()]

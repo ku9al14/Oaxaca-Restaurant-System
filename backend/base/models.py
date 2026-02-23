@@ -2,6 +2,19 @@ from time import timezone
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 
+class Table(models.Model):
+  STATUS_CHOICES = [
+      ('available', 'Available'),
+      ('taken', 'Taken'),
+  ]
+  number = models.IntegerField()
+  status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
+  waiter = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='tables', limit_choices_to={'role': 'foh'})
+  size = models.IntegerField()
+  
+  def __str__(self):
+      return f"Table {self.number} ({self.status})"
+
 #category for easy filtering
 class Category(models.Model):
     name = models.CharField(max_length=100)
@@ -75,7 +88,7 @@ class Order(models.Model):
     ready_at = models.DateTimeField(blank=True, null=True)
     delivered_at = models.DateTimeField(blank=True, null=True)
     
-    table_number = models.IntegerField()
+    table = models.ForeignKey('Table', on_delete=models.CASCADE, null=True, blank=True, related_name='orders')
     user = models.ForeignKey('User', on_delete=models.CASCADE, null=True, blank=True, related_name='orders')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     location = models.CharField(max_length=20, choices=LOCATION_CHOICES, default='takeaway')

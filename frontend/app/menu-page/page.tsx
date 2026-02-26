@@ -270,13 +270,20 @@ export default function MenuPage() {
               </div>
             ) : (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {filteredItems.map((item) => (
+                {filteredItems.length === 0 ? (
+                <div className="text-center text-muted-foreground py-16 font-sans">
+                  No menu items match your filters.
+                </div>
+              ) : (
+                filteredItems.map((item) => (
+
                   <MenuItemCard
                     key={item.id}
                     item={item}
                     showAddToBasket={true}
                   />
-                ))}
+                ))
+              )}
               </div>
             )}
           </div>

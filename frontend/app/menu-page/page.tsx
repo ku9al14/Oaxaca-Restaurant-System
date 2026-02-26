@@ -200,6 +200,11 @@ export default function MenuPage() {
         <section className="py-6 bg-background border-b border-border">
           <div className="container mx-auto px-4">
             <div className="max-w-4xl mx-auto">
+              <p className="font-sans text-sm text-muted-foreground mb-3">
+                {menuItems.length} items • {filteredItems.length} showing
+              </p>
+          <div className="container mx-auto px-4">
+            <div className="max-w-4xl mx-auto">
               {/* Search Bar and Filter Button Row */}
               <div className="flex gap-3">
                 <div className="relative flex-1">

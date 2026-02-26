@@ -19,6 +19,8 @@ const parsePrice = (price: string | undefined): number => {
   return parseFloat(price.replace("£", ""));
 };
 
+type AvailabilityFilter = \"all\" | \"available\" | \"unavailable\";
+
 export default function MenuPage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,6 +36,7 @@ export default function MenuPage() {
     excludeAllergens: [],
   });
   const [searchQuery, setSearchQuery] = useState("");
+  const [availabilityFilter, setAvailabilityFilter] = useState<AvailabilityFilter>("all");
 
   // Fetch menu items from API
   useEffect(() => {
@@ -101,6 +104,13 @@ export default function MenuPage() {
       );
     }
 
+    // Apply availability filter
+    if (availabilityFilter !== "all") {
+      items = items.filter((item) =>
+        availabilityFilter === "available" ? item.available : !item.available
+      );
+    }
+
     // Apply price filter
     items = items.filter((item) => parsePrice(item.price) <= filters.maxPrice);
 
@@ -127,7 +137,7 @@ export default function MenuPage() {
     });
 
     return items;
-  }, [filters, searchQuery, menuItems]);
+  }, [filters, searchQuery, menuItems, availabilityFilter]);
 
   const clearAll = () => {
     setFilters({
@@ -140,6 +150,7 @@ export default function MenuPage() {
       excludeAllergens: [],
     });
     setSearchQuery("");
+    setAvailabilityFilter("all");
   };
 
   const handleRetry = () => {
@@ -204,6 +215,17 @@ export default function MenuPage() {
 
                 {/* Filter Button */}
                 <FilterBar filters={filters} onChange={setFilters} onClear={() => setSearchQuery("")} />
+
+                {/* Availability Filter */}
+                <select
+                  value={availabilityFilter}
+                  onChange={(e) => setAvailabilityFilter(e.target.value as AvailabilityFilter)}
+                  className="h-12 px-4 rounded-md bg-muted border border-border font-sans text-base"
+                >
+                  <option value="all">All</option>
+                  <option value="available">Available</option>
+                  <option value="unavailable">Unavailable</option>
+                </select>
               </div>
             </div>
           </div>

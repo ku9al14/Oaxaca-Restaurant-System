@@ -11,7 +11,7 @@ class TableSerializer(serializers.ModelSerializer):
     class Meta:
         model = Table
         fields = ['id', 'number', 'status', 'size', 'waiter', 'waiter_name']
-        read_only_fields = ['status', 'waiter']
+        read_only_fields = ['status']
 
 # Serializer for the 'Category' model
 class CategorySerializer(serializers.ModelSerializer):

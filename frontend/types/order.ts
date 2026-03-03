@@ -27,8 +27,9 @@ export interface OrderItem {
 
 export interface Order {
     id: number;
-    table_number: number;
+    table_number?: number; // Optional since takeaway might not have one
     status: OrderStatus;
+    location: 'eatin' | 'takeaway'; // New addition for Block 1
     created_at: string;
     ready_at?: string;
     delivered_at?: string;

@@ -50,7 +50,7 @@ export async function fetchAllergens(): Promise<Allergen[]> {
   return response.json();
 }
 
-export async function placeOrder(items: BasketItem[]): Promise<{ id: number }> {
+export async function placeOrder(items: BasketItem[], location: 'eatin' | 'takeaway'): Promise<{ id: number }> {
   const token = localStorage.getItem('auth_token');
 
   // If guest/demo user
@@ -69,16 +69,22 @@ export async function placeOrder(items: BasketItem[]): Promise<{ id: number }> {
     quantity: item.quantity
   }));
 
+  const payload: any = {
+    location: location,
+    items: orderItems,
+  };
+
+  if (location === 'eatin') {
+    payload.table_number = 1; // Default to table 1 for now, as required by backend
+  }
+
   const response = await fetch(`${API_BASE_URL}/orders/`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Token ${token}`
     },
-    body: JSON.stringify({
-      table_number: 1, // Default to table 1 for now
-      items: orderItems,
-    })
+    body: JSON.stringify(payload)
   });
 
   if (!response.ok) {

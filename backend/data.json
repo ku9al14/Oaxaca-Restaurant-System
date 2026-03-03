@@ -112,11 +112,12 @@
     "description": "Good old diet coke",
     "price": "2.00",
     "category": 1,
-    "image": "",
+    "image": "menu_images/coke_zero.jpg",
     "calories": 5,
     "is_vegetarian": true,
     "is_vegan": true,
     "is_gluten_free": false,
+    "available": true,
     "allergens": []
   }
 },
@@ -128,11 +129,12 @@
     "description": "Fresh hass avocados smashed with lime, cilantro, and serrano peppers. Served with house-made corn tortilla chips.",
     "price": "8.50",
     "category": 2,
-    "image": "",
+    "image": "menu_images/Guacamole.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": []
   }
 },
@@ -144,11 +146,12 @@
     "description": "Oaxaca and Chihuahua cheeses melted with chorizo and roasted poblano peppers.",
     "price": "10.00",
     "category": 2,
-    "image": "",
+    "image": "menu_images/queso_fundido.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": [
       1,
       7
@@ -163,11 +166,12 @@
     "description": "Lime-cured shrimp with cucumber, red onion, and avocado.",
     "price": "14.00",
     "category": 2,
-    "image": "",
+    "image": "menu_images/shrimp_ceviche.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": [
       3
     ]
@@ -181,11 +185,12 @@
     "description": "Marinated pork shoulder roasted on a vertical spit, topped with pineapple and cilantro.",
     "price": "3.50",
     "category": 3,
-    "image": "",
+    "image": "menu_images/al_pastor_tacos.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": [
       2
     ]
@@ -199,11 +204,12 @@
     "description": "Beer-battered cod, cabbage slaw, and chipotle crema on a flour tortilla.",
     "price": "4.50",
     "category": 3,
-    "image": "",
+    "image": "menu_images/baja_fish_tacos.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": [
       1,
       2
@@ -218,11 +224,12 @@
     "description": "Marinated portobello mushrooms, grilled corn salsa, and pickled onions. (Vegan)",
     "price": "3.00",
     "category": 3,
-    "image": "",
+    "image": "menu_images/mush_asada_taco.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": []
   }
 },
@@ -234,11 +241,12 @@
     "description": "A massive 14-inch flour tortilla stuffed with steak, french fries, guacamole, sour cream, cheese, and spicy salsa. A developer favorite.",
     "price": "16.50",
     "category": 4,
-    "image": "",
+    "image": "menu_images/code_breaker.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": [
       1,
       2,
@@ -254,11 +262,12 @@
     "description": "Simple refried beans and cheddar jack cheese.",
     "price": "9.00",
     "category": 4,
-    "image": "",
+    "image": "menu_images/bean_cheese_burrito.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": [
       1,
       2
@@ -273,11 +282,12 @@
     "description": "Grilled skirt steak marinated in citrus and spices. Served with rice, beans, and tortillas.",
     "price": "24.00",
     "category": 5,
-    "image": "",
+    "image": "menu_images/carne_asada.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": [
       2
     ]
@@ -291,11 +301,12 @@
     "description": "Chicken breast smothered in a complex dark sauce made from chocolate and chili peppers. Contains nuts.",
     "price": "22.00",
     "category": 5,
-    "image": "",
+    "image": "menu_images/mole_poblano.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": [
       1,
       4,
@@ -311,11 +322,12 @@
     "description": "Fried dough pastry dusted with cinnamon sugar. Served with chocolate dipping sauce.",
     "price": "6.50",
     "category": 7,
-    "image": "",
+    "image": "menu_images/churros.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": [
       1,
       2,
@@ -331,11 +343,12 @@
     "description": "Sponge cake soaked in three kinds of milk: evaporated milk, condensed milk, and heavy cream.",
     "price": "8.00",
     "category": 7,
-    "image": "",
+    "image": "menu_images/tres-leches.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": [
       1,
       2,
@@ -351,11 +364,12 @@
     "description": "Traditional rice milk drink spiced with cinnamon and vanilla.",
     "price": "4.00",
     "category": 1,
-    "image": "",
+    "image": "menu_images/horchata.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": [
       1,
       4
@@ -370,11 +384,12 @@
     "description": "Mexican lime soda.",
     "price": "3.00",
     "category": 1,
-    "image": "",
+    "image": "menu_images/jarritos_lime.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": []
   }
 },
@@ -386,11 +401,12 @@
     "description": "Tequila blanco, fresh lime juice, and agave nectar. Salt rim.",
     "price": "11.00",
     "category": 8,
-    "image": "",
+    "image": "menu_images/margarita.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": []
   }
 },
@@ -402,11 +418,12 @@
     "description": "Mexican beer with lime, tomato juice, and spices.",
     "price": "9.00",
     "category": 8,
-    "image": "",
+    "image": "menu_images/michelada_HvwQtVn.jpg",
     "calories": 500,
     "is_vegetarian": false,
     "is_vegan": false,
     "is_gluten_free": false,
+    "available": true,
     "allergens": [
       2,
       7

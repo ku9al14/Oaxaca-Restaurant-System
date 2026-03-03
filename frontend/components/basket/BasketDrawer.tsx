@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Drawer } from "vaul";
-import { Minus, Plus, Trash2, ShoppingBasket, Loader2 } from "lucide-react";
+import { Minus, Plus, Trash2, ShoppingBasket, Loader2, Utensils, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -44,6 +44,7 @@ export function BasketDrawer() {
   } = useBasket();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [orderType, setOrderType] = useState<"eat-in" | "take-away">("eat-in");
 
   const handleCheckout = async () => {
     try {
@@ -172,6 +173,33 @@ export function BasketDrawer() {
 
           {state.items.length > 0 && (
             <div className="p-4 border-t border-border bg-card">
+              <div className="mb-6">
+                <p className="font-sans text-sm font-medium text-muted-foreground mb-3 uppercase tracking-wider">
+                  Order Type
+                </p>
+                <div className="flex bg-muted/50 p-1 rounded-lg">
+                  <button
+                    onClick={() => setOrderType("eat-in")}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-md text-sm font-medium transition-all duration-200 ${orderType === "eat-in"
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
+                      }`}
+                  >
+                    <Utensils className="w-4 h-4" />
+                    Eat In
+                  </button>
+                  <button
+                    onClick={() => setOrderType("take-away")}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-md text-sm font-medium transition-all duration-200 ${orderType === "take-away"
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
+                      }`}
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    Take Away
+                  </button>
+                </div>
+              </div>
               <div className="flex justify-between items-center mb-4">
                 <span className="font-sans text-muted-foreground">Total</span>
                 <span className="font-serif text-2xl text-foreground font-semibold">

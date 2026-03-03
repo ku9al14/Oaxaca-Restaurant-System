@@ -1,9 +1,17 @@
 from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
-from .models import Category, Allergen, MenuItem, Order, OrderItem, User
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table
 
 # Serializers convert complex data, in this case models, into python datatypes.
 # They also provide deserialization to convert parsed datatypes back into complex data.
+
+# Serializer for the 'Table' model
+class TableSerializer(serializers.ModelSerializer):
+    waiter_name = serializers.ReadOnlyField(source='waiter.username')
+    class Meta:
+        model = Table
+        fields = ['id', 'number', 'status', 'size', 'waiter', 'waiter_name']
+        read_only_fields = ['status']
 
 # Serializer for the 'Category' model
 class CategorySerializer(serializers.ModelSerializer):
@@ -97,10 +105,11 @@ class OrderSerializer(serializers.ModelSerializer):
     delivered_at = serializers.DateTimeField(read_only=True)
     confirmed_by_staff = serializers.BooleanField(read_only=True)
 
+    table_details = TableSerializer(source='table', read_only=True)
 
     class Meta:
         model = Order
-        fields = ['id', 'table_number', 'status', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'items', 'total_price', 'user', 'username']
+        fields = ['id', 'table', 'table_details', 'status', 'location', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'items', 'total_price', 'user', 'username']
         read_only_fields = ['total_price', 'user', 'created_at', 'ready_at', 'delivered_at']
 
     def get_prep_time(self, obj):
@@ -109,10 +118,24 @@ class OrderSerializer(serializers.ModelSerializer):
             diff = obj.ready_at - obj.created_at
             return int(diff.total_seconds() / 60)
         return None
+    
+    def validate(self, attrs):
+        location = attrs.get('location')
+        table = attrs.get('table')
 
+        if location == 'eatin' and not table:
+            raise serializers.ValidationError({'table': 'A table must be selected for eat-in orders.'})
+        if location == 'eatin' and table.status == 'taken':
+            raise serializers.ValidationError({'table': f'Table {table.number} is already taken.'})
+        return attrs
+    
     def create(self, validated_data):
         items_data = validated_data.pop('order_items')
-
+        location = validated_data.get('location')
+        table = validated_data.get('table')
+        if location == 'eatin' and table:
+            table.status = 'taken'
+            table.save()
         # Create order (user is passed automatically by view)
         order = Order.objects.create(**validated_data)
 

@@ -6,8 +6,8 @@ from rest_framework.permissions import IsAuthenticated, IsAdminUser, AllowAny
 from rest_framework.authtoken.models import Token
 from django.core.mail import send_mail
 from django.conf import settings
-from .models import Category, Allergen, MenuItem, Order, OrderItem, User
-from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table
+from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer, TableSerializer
 from .permissions import IsStaffOrReadOnly
 from django.utils import timezone
 
@@ -356,3 +356,30 @@ class UserViewSet(viewsets.ModelViewSet):
     user.set_password(new_password)
     user.save()
     return Response({'message' : "Password changed"})
+
+class TableViewSet(viewsets.ModelViewSet):
+   queryset = Table.objects.all()
+   serializer_class = TableSerializer
+
+   def get_permissions(self):
+      if self.action in ['list', 'retrieve']:
+         return [IsAuthenticated()]
+      return [IsStaffOrReadOnly()]
+   
+   @action(detail=True, methods=['post'], url_path='assign-waiter')
+   def assign_waiter(self, request, pk = None):
+      if request.user.role not in ['admin', 'manager', 'foh']:
+         return Response(status=status.HTTP_403_FORBIDDEN)
+      table = self.get_object()
+      waiter_id = request.data.get('waiter_id')
+      if waiter_id is None:
+         table.waiter = None
+         table.save()
+         return Response(self.get_serializer(table).data)
+      try:
+         waiter = User.objects.get(id=waiter_id, role='foh', is_active=True)
+      except User.DoesNotExist:
+         return Response({'detail': 'Invalid FoH ID.'}, status=status.HTTP_400_BAD_REQUEST)
+      table.waiter=waiter
+      table.save()
+      return Response(self.get_serializer(table).data)

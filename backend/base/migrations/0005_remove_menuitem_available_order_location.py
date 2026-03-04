@@ -10,10 +10,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RemoveField(
-            model_name='menuitem',
-            name='available',
-        ),
         migrations.AddField(
             model_name='order',
             name='location',

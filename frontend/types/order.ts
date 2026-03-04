@@ -27,8 +27,14 @@ export interface OrderItem {
 
 export interface Order {
     id: number;
-    table_number: number;
+    table?: number;
+    table_details?: {
+        number: number;
+        status: string;
+        size: number;
+    };
     status: OrderStatus;
+    location: 'eatin' | 'takeaway';
     created_at: string;
     ready_at?: string;
     delivered_at?: string;

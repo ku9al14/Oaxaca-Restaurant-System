@@ -217,6 +217,13 @@ class OrderViewSet(viewsets.ModelViewSet):
         order.status = 'delivered'
         order.delivered_at = timezone.now() # From your new model field
         order.save()
+
+        # Free the table (Change later to free the table once the customer has paid)
+        if order.table:
+            table = order.table
+            table.status = 'available'
+            table.save()
+
         return Response(self.get_serializer(order).data)
 
     # NEW: Cancel order and restore stock
@@ -244,6 +251,12 @@ class OrderViewSet(viewsets.ModelViewSet):
             menu_item = order_item.menu_item
             menu_item.stock_quantity += order_item.quantity
             menu_item.save()
+
+        # Free the table if one was assigned
+        if order.table:
+            table = order.table
+            table.status = 'available'
+            table.save()
 
         # Delete the order
         order.delete()

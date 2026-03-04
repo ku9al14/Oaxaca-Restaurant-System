@@ -19,6 +19,8 @@ const parsePrice = (price: string | undefined): number => {
   return parseFloat(price.replace("£", ""));
 };
 
+type AvailabilityFilter = \"all\" | \"available\" | \"unavailable\";
+
 export default function MenuPage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,6 +36,7 @@ export default function MenuPage() {
     excludeAllergens: [],
   });
   const [searchQuery, setSearchQuery] = useState("");
+  const [availabilityFilter, setAvailabilityFilter] = useState<AvailabilityFilter>("all");
 
   // Fetch menu items from API
   useEffect(() => {
@@ -101,6 +104,13 @@ export default function MenuPage() {
       );
     }
 
+    // Apply availability filter
+    if (availabilityFilter !== "all") {
+      items = items.filter((item) =>
+        availabilityFilter === "available" ? item.available : !item.available
+      );
+    }
+
     // Apply price filter
     items = items.filter((item) => parsePrice(item.price) <= filters.maxPrice);
 
@@ -127,7 +137,7 @@ export default function MenuPage() {
     });
 
     return items;
-  }, [filters, searchQuery, menuItems]);
+  }, [filters, searchQuery, menuItems, availabilityFilter]);
 
   const clearAll = () => {
     setFilters({
@@ -140,6 +150,7 @@ export default function MenuPage() {
       excludeAllergens: [],
     });
     setSearchQuery("");
+    setAvailabilityFilter("all");
   };
 
   const handleRetry = () => {
@@ -189,6 +200,11 @@ export default function MenuPage() {
         <section className="py-6 bg-background border-b border-border">
           <div className="container mx-auto px-4">
             <div className="max-w-4xl mx-auto">
+              <p className="font-sans text-sm text-muted-foreground mb-3">
+                {menuItems.length} items • {filteredItems.length} showing
+              </p>
+          <div className="container mx-auto px-4">
+            <div className="max-w-4xl mx-auto">
               {/* Search Bar and Filter Button Row */}
               <div className="flex gap-3">
                 <div className="relative flex-1">
@@ -204,6 +220,17 @@ export default function MenuPage() {
 
                 {/* Filter Button */}
                 <FilterBar filters={filters} onChange={setFilters} onClear={() => setSearchQuery("")} />
+
+                {/* Availability Filter */}
+                <select
+                  value={availabilityFilter}
+                  onChange={(e) => setAvailabilityFilter(e.target.value as AvailabilityFilter)}
+                  className="h-12 px-4 rounded-md bg-muted border border-border font-sans text-base"
+                >
+                  <option value="all">All</option>
+                  <option value="available">Available</option>
+                  <option value="unavailable">Unavailable</option>
+                </select>
               </div>
             </div>
           </div>
@@ -243,13 +270,20 @@ export default function MenuPage() {
               </div>
             ) : (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {filteredItems.map((item) => (
+                {filteredItems.length === 0 ? (
+                <div className="text-center text-muted-foreground py-16 font-sans">
+                  No menu items match your filters.
+                </div>
+              ) : (
+                filteredItems.map((item) => (
+
                   <MenuItemCard
                     key={item.id}
                     item={item}
                     showAddToBasket={true}
                   />
-                ))}
+                ))
+              )}
               </div>
             )}
           </div>

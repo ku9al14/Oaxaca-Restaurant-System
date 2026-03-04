@@ -184,17 +184,6 @@ class OrderViewSet(viewsets.ModelViewSet):
         order = self.get_object()
         if order.status != 'pending':
             return Response({'detail': 'Only pending orders can be confirmed.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        # A couple checks to avoid weird states and for compatability with added 'has_paid' field 
-        if order.location == 'eatin' and order.table is None:
-            return Response({'detail': 'Eat-in orders must have a table.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        if order.location == 'takeaway' and order.table is not None:
-            return Response({'detail': 'Takeaway orders should not have a table.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        if order.location == 'takeaway' and not order.has_paid:
-            return Response({'detail': 'Takeaway orders must be paid before confirmation.'}, status=status.HTTP_400_BAD_REQUEST)
-
         
         order.status = 'preparing'
         order.save()

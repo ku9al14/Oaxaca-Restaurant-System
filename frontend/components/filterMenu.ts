@@ -27,9 +27,9 @@ function containsGluten(allergens: string[] | undefined) {
 }
 
 function isItemAvailable(item: MenuItem) {
-  if (typeof item.stock_quantity_quantity === "number") return item.stock_quantity > 0;
+  if (typeof item.stock_quantity === "number") return item.stock_quantity > 0;
 
-  return itemm.available !== false;
+  return item.available !== false;
 }
 
 export function filterMenu(items: MenuItem[], filters: MenuFilters) {

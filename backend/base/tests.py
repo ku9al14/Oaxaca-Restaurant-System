@@ -1,7 +1,7 @@
 from rest_framework.test import APITestCase
 from rest_framework import status
 from django.contrib.auth import get_user_model
-from .models import MenuItem, Category, Order, OrderItem
+from .models import MenuItem, Category, Order, OrderItem, Table
 
 User = get_user_model()
 
@@ -40,7 +40,8 @@ class RestaurantStaffTests(APITestCase):
 
     def test_order_status_progression(self):
         """Test the Pending -> Preparing -> Ready -> Delivered flow"""
-        order = Order.objects.create(table_number=1, user=self.customer, status='pending')
+        table = Table.objects.create()
+        order = Order.objects.create(table=table, user=self.customer, status='pending')
         self.client.force_authenticate(user=self.waiter)
 
         # Confirm (Pending -> Preparing)
@@ -64,7 +65,8 @@ class RestaurantStaffTests(APITestCase):
 
     def test_cancel_order_restores_stock(self):
         """Crucial test: cancelling an order must put items back in stock"""
-        order = Order.objects.create(table_number=2, user=self.customer, status='pending')
+        table = Table.objects.create()
+        order = Order.objects.create(table=table, user=self.customer, status='pending')
         OrderItem.objects.create(order=order, menu_item=self.item, quantity=3)
         
         # Initial stock was 10. Let's pretend the order creation already subtracted it 
@@ -96,7 +98,8 @@ class RestaurantStaffTests(APITestCase):
     
     def test_cannot_deliver_pending_order(self):
         """State Machine check: Cannot skip stages in the lifecycle"""
-        order = Order.objects.create(table_number=1, user=self.customer, status='pending')
+        table = Table.objects.create()
+        order = Order.objects.create(table=table, user=self.customer, status='pending')
         self.client.force_authenticate(user=self.waiter)
         
         # Attempting to deliver a pending order (skipping confirmed/ready)

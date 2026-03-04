@@ -396,3 +396,17 @@ class TableViewSet(viewsets.ModelViewSet):
       table.waiter=waiter
       table.save()
       return Response(self.get_serializer(table).data)
+
+   @action(detail=True, methods=['post'], url_path='request-assistance')
+   def request_assistance(self, request, pk=None):
+     table = self.get_object()
+     table.needs_assistance = True
+     table.save()
+     return Response(self.get_serializer(table).data)
+
+   @action(detail=True, methods=['post'], url_path='clear-assistance')
+   def clear_assistance(self, request, pk=None):
+       table = self.get_object()
+       table.needs_assistance = False
+       table.save()
+       return Response(self.get_serializer(table).data)

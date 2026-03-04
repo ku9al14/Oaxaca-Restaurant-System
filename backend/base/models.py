@@ -11,6 +11,7 @@ class Table(models.Model):
   status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
   waiter = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='tables', limit_choices_to={'role': 'foh'})
   size = models.IntegerField()
+  needs_assistance = models.BooleanField(default=False)
   
   def __str__(self):
       return f"Table {self.number} ({self.status})"
@@ -85,6 +86,7 @@ class Order(models.Model):
     ]
 
     confirmed_by_staff = models.BooleanField(default=False)
+    has_paid = models.BooleanField(default=False)
     ready_at = models.DateTimeField(blank=True, null=True)
     delivered_at = models.DateTimeField(blank=True, null=True)
     

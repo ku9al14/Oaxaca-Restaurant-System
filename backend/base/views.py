@@ -184,6 +184,17 @@ class OrderViewSet(viewsets.ModelViewSet):
         order = self.get_object()
         if order.status != 'pending':
             return Response({'detail': 'Only pending orders can be confirmed.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # A couple checks to avoid weird states and for compatability with added 'has_paid' field 
+        if order.location == 'eatin' and order.table is None:
+            return Response({'detail': 'Eat-in orders must have a table.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if order.location == 'takeaway' and order.table is not None:
+            return Response({'detail': 'Takeaway orders should not have a table.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if order.location == 'takeaway' and not order.has_paid:
+            return Response({'detail': 'Takeaway orders must be paid before confirmation.'}, status=status.HTTP_400_BAD_REQUEST)
+
         
         order.status = 'preparing'
         order.save()
@@ -383,3 +394,17 @@ class TableViewSet(viewsets.ModelViewSet):
       table.waiter=waiter
       table.save()
       return Response(self.get_serializer(table).data)
+
+   @action(detail=True, methods=['post'], url_path='request-assistance')
+   def request_assistance(self, request, pk=None):
+     table = self.get_object()
+     table.needs_assistance = True
+     table.save()
+     return Response(self.get_serializer(table).data)
+
+   @action(detail=True, methods=['post'], url_path='clear-assistance')
+   def clear_assistance(self, request, pk=None):
+       table = self.get_object()
+       table.needs_assistance = False
+       table.save()
+       return Response(self.get_serializer(table).data)

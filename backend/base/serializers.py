@@ -10,7 +10,7 @@ class TableSerializer(serializers.ModelSerializer):
     waiter_name = serializers.ReadOnlyField(source='waiter.username')
     class Meta:
         model = Table
-        fields = ['id', 'number', 'status', 'size', 'waiter', 'waiter_name']
+        fields = ['id', 'number', 'status', 'size', 'waiter', 'waiter_name', 'needs_assistance']
         read_only_fields = ['status']
 
 # Serializer for the 'Category' model
@@ -109,7 +109,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ['id', 'table', 'table_details', 'status', 'location', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'items', 'total_price', 'user', 'username']
+        fields = ['id', 'table', 'table_details', 'status', 'location', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'has_paid', 'items', 'total_price', 'user', 'username']
         read_only_fields = ['total_price', 'user', 'created_at', 'ready_at', 'delivered_at']
 
     def get_prep_time(self, obj):

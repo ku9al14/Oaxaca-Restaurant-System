@@ -51,6 +51,50 @@ export async function fetchAllergens(): Promise<Allergen[]> {
   return response.json();
 }
 
+export async function fetchWaiters(): Promise<any[]> {
+  const token = localStorage.getItem('auth_token');
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/users/?role=foh`, {
+    headers: {
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch waiters');
+  }
+
+  return response.json();
+}
+
+export async function assignWaiterToTable(tableId: number, waiterId: number | null): Promise<Table> {
+  const token = localStorage.getItem('auth_token');
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/tables/${tableId}/assign-waiter/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    },
+    body: JSON.stringify({ waiter_id: waiterId })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to update table assignment');
+  }
+
+  return response.json();
+}
+
 export async function fetchTables(): Promise<Table[]> {
   const token = localStorage.getItem('auth_token');
 

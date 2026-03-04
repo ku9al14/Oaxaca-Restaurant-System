@@ -19,6 +19,7 @@ export function Header() {
   const [isOpen, setIsOpen] = useState(false)
   const pathname = usePathname()
   const [isStaff, setIsStaff] = useState(false)
+  const [canManageTables, setCanManageTables] = useState(false)
 
   useEffect(() => {
     // Check if user is staff based on token or user data in localStorage
@@ -29,6 +30,9 @@ export function Header() {
         const user = JSON.parse(userStr);
         if (user.role === 'admin' || user.role === 'manager' || user.role === 'foh' || user.role === 'boh' || user.is_staff) {
           setIsStaff(true);
+        }
+        if (user.role === 'admin' || user.role === 'manager' || user.role === 'foh') {
+          setCanManageTables(true);
         }
       } catch (e) {
         console.error("Failed to parse user data", e);
@@ -77,9 +81,17 @@ export function Header() {
             {isStaff && (
               <Link
                 href="/admin/orders"
-                className={`font-sans text-sm uppercase tracking-wide transition-colors font-semibold text-primary`}
+                className={`font-sans text-sm uppercase tracking-wide transition-colors font-semibold ${pathname === '/admin/orders' ? 'text-primary underline underline-offset-8' : 'text-foreground/80 hover:text-primary'}`}
               >
                 Staff Dashboard
+              </Link>
+            )}
+            {canManageTables && (
+              <Link
+                href="/admin/tables"
+                className={`font-sans text-sm uppercase tracking-wide transition-colors font-semibold ${pathname === '/admin/tables' ? 'text-primary underline underline-offset-8' : 'text-foreground/80 hover:text-primary'}`}
+              >
+                Manage Zones
               </Link>
             )}
           </nav>
@@ -142,6 +154,15 @@ export function Header() {
                   onClick={() => setIsOpen(false)}
                 >
                   Staff Dashboard
+                </Link>
+              )}
+              {canManageTables && (
+                <Link
+                  href="/admin/tables"
+                  className="font-sans text-sm uppercase tracking-wide transition-colors font-semibold text-primary"
+                  onClick={() => setIsOpen(false)}
+                >
+                  Manage Zones
                 </Link>
               )}
 

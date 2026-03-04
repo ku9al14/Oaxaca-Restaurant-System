@@ -218,11 +218,10 @@ class OrderViewSet(viewsets.ModelViewSet):
         order.delivered_at = timezone.now() # From your new model field
         order.save()
 
-        # Free the table and unassign the waiter
+        # Free the table (Change later to free the table once the customer has paid)
         if order.table:
             table = order.table
             table.status = 'available'
-            table.waiter = None  # Waiter unassigned because meal is over
             table.save()
 
         return Response(self.get_serializer(order).data)

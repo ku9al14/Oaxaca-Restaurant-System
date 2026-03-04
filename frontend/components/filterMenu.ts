@@ -8,11 +8,17 @@ export type MenuItem = {
   price?: string;
   image?: string;
   tag?: string | null;
+
+  available?: boolean;
+  stock_quantity?: boolean;
 };
+
 
 export type MenuFilters = {
   vegetarianOnly: boolean;
   glutenFreeOnly: boolean;
+
+  availableOnly: boolean;
 };
 
 function containsGluten(allergens: string[] | undefined) {

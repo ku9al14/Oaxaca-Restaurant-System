@@ -73,7 +73,7 @@ export function AdminOrderCard({ order, onOrderUpdate, onOrderRemove }: AdminOrd
     setIsLoading(true);
     try {
       const updated = await deliverOrder(order.id);
-      toast.success(`Order #${order.id} delivered to table ${order.table_number}`);
+      toast.success(`Order #${order.id} delivered to table ${order.table_details?.number || order.table || 'Takeaway'}`);
       onOrderUpdate?.(updated);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to deliver order');
@@ -140,9 +140,9 @@ export function AdminOrderCard({ order, onOrderUpdate, onOrderRemove }: AdminOrd
               </span>
             )}
           </div>
-          <p className="text-sm text-muted-foreground">
-            Table {order.table_number}
-            {order.username && <span className="ml-2">({order.username})</span>}
+          <p className="text-sm text-muted-foreground font-medium">
+            {order.location === 'takeaway' || (!order.table && !order.table_details) ? 'Takeaway' : `Table ${order.table_details?.number || order.table}`}
+            {order.username && <span className="ml-2 font-normal">({order.username})</span>}
           </p>
           <div className={`flex items-center gap-1.5 text-sm font-medium ${statusConfig.color} mt-1`}>
             <StatusIcon className="h-4 w-4" />

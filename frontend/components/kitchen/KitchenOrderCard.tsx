@@ -55,11 +55,10 @@ export function KitchenOrderCard({ order, onOrderUpdate }: KitchenOrderCardProps
   const progress = Math.min((elapsed / targetTime) * 100, 100);
 
   return (
-    <Card className={`p-6 space-y-4 border-2 transition-all ${
-      isOverTime ? 'border-red-400 bg-red-50' :
+    <Card className={`p-6 space-y-4 border-2 transition-all ${isOverTime ? 'border-red-400 bg-red-50' :
       isNearTarget ? 'border-orange-400 bg-orange-50' :
-      'border-blue-200 bg-blue-50'
-    }`}>
+        'border-blue-200 bg-blue-50'
+      }`}>
       <div className="flex justify-between items-start">
         <div>
           <div className="flex items-center gap-2">
@@ -68,16 +67,15 @@ export function KitchenOrderCard({ order, onOrderUpdate }: KitchenOrderCardProps
               <span className="text-xs text-muted-foreground">({order.username})</span>
             )}
           </div>
-          <p className="text-sm text-muted-foreground">
-            Table {order.table_number}
+          <p className="text-sm text-muted-foreground font-medium">
+            {order.location === 'takeaway' || (!order.table && !order.table_details) ? 'Takeaway' : `Table ${order.table_details?.number || order.table}`}
           </p>
           <div className="flex items-center gap-1.5 mt-1">
             <Clock className="h-4 w-4" />
-            <p className={`text-sm font-medium ${
-              isOverTime ? 'text-red-700' :
+            <p className={`text-sm font-medium ${isOverTime ? 'text-red-700' :
               isNearTarget ? 'text-orange-700' :
-              'text-blue-700'
-            }`}>
+                'text-blue-700'
+              }`}>
               {duration}
             </p>
           </div>
@@ -105,11 +103,10 @@ export function KitchenOrderCard({ order, onOrderUpdate }: KitchenOrderCardProps
         </div>
         <div className="w-full bg-background rounded-full h-2 overflow-hidden">
           <div
-            className={`h-full transition-all duration-1000 ${
-              isOverTime ? 'bg-red-600' :
+            className={`h-full transition-all duration-1000 ${isOverTime ? 'bg-red-600' :
               isNearTarget ? 'bg-orange-500' :
-              'bg-blue-600'
-            }`}
+                'bg-blue-600'
+              }`}
             style={{ width: `${progress}%` }}
           />
         </div>

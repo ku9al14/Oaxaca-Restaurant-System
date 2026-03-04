@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
 export type MenuFilters = {
+  availableOnly: boolean;
   vegetarianOnly: boolean;
   glutenFreeOnly: boolean;
   maxPrice: number;
@@ -22,6 +23,7 @@ type Props = {
 };
 
 const DEFAULT_FILTERS: MenuFilters = {
+  availableOnly: false,
   vegetarianOnly: false,
   glutenFreeOnly: false,
   maxPrice: 25,

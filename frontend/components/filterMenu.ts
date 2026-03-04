@@ -10,7 +10,7 @@ export type MenuItem = {
   tag?: string | null;
 
   available?: boolean;
-  stock_quantity?: boolean;
+  stock_quantity?: number;
 };
 
 

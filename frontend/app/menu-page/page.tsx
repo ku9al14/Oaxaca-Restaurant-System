@@ -19,7 +19,7 @@ const parsePrice = (price: string | undefined): number => {
   return parseFloat(price.replace("£", ""));
 };
 
-type AvailabilityFilter = \"all\" | \"available\" | \"unavailable\";
+type AvailabilityFilter = "all" | "available" | "unavailable";
 
 export default function MenuPage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -215,8 +215,6 @@ export default function MenuPage() {
               <p className="font-sans text-sm text-muted-foreground mb-3">
                 {menuItems.length} items • {filteredItems.length} showing
               </p>
-          <div className="container mx-auto px-4">
-            <div className="max-w-4xl mx-auto">
               {/* Search Bar and Filter Button Row */}
               <div className="flex gap-3">
                 <div className="relative flex-1">
@@ -282,20 +280,13 @@ export default function MenuPage() {
               </div>
             ) : (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {filteredItems.length === 0 ? (
-                <div className="text-center text-muted-foreground py-16 font-sans">
-                  No menu items match your filters.
-                </div>
-              ) : (
-                filteredItems.map((item) => (
-
+                {filteredItems.map((item) => (
                   <MenuItemCard
                     key={item.id}
                     item={item}
                     showAddToBasket={true}
                   />
-                ))
-              )}
+                ))}
               </div>
             )}
           </div>

@@ -6,8 +6,8 @@ from rest_framework.permissions import IsAuthenticated, IsAdminUser, AllowAny
 from rest_framework.authtoken.models import Token
 from django.core.mail import send_mail
 from django.conf import settings
-from .models import Category, Allergen, MenuItem, Order, OrderItem, User
-from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table
+from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer, TableSerializer
 from .permissions import IsStaffOrReadOnly
 from django.utils import timezone
 
@@ -215,8 +215,43 @@ class OrderViewSet(viewsets.ModelViewSet):
             return Response({'detail': 'Only ready orders can be delivered.'}, status=status.HTTP_400_BAD_REQUEST)
 
         order.status = 'delivered'
-        order.delivered_at = timezone.now() # From your new model field
+        order.delivered_at = timezone.now()
         order.save()
+
+        # Table is NOT freed on delivery - it will be freed after payment (pay_order action)
+
+        return Response(self.get_serializer(order).data)
+
+    # NEW: Pay for an order and free the table
+    @action(detail=True, methods=['post'], url_path='pay')
+    def pay_order(self, request, pk=None):
+        order = self.get_object()
+
+        # Permission: the order's own customer OR staff (foh/manager/admin)
+        if order.user != request.user and request.user.role not in ['admin', 'manager', 'foh']:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        if order.has_paid:
+            return Response({'detail': 'This order has already been paid.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if order.status not in ['delivered', 'ready']:
+            return Response({'detail': 'Order must be ready or delivered before payment.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        order.has_paid = True
+        order.save()
+
+        # Free the table if no other unpaid orders remain at this table
+        if order.table:
+            table = order.table
+            other_unpaid = Order.objects.filter(
+                table=table, has_paid=False
+            ).exclude(id=order.id).exclude(status__in=['pending']).exists()
+
+            if not other_unpaid:
+                table.status = 'available'
+                table.needs_assistance = False
+                table.save()
+
         return Response(self.get_serializer(order).data)
 
     # NEW: Cancel order and restore stock
@@ -244,6 +279,12 @@ class OrderViewSet(viewsets.ModelViewSet):
             menu_item = order_item.menu_item
             menu_item.stock_quantity += order_item.quantity
             menu_item.save()
+
+        # Free the table if one was assigned
+        if order.table:
+            table = order.table
+            table.status = 'available'
+            table.save()
 
         # Delete the order
         order.delete()
@@ -356,3 +397,46 @@ class UserViewSet(viewsets.ModelViewSet):
     user.set_password(new_password)
     user.save()
     return Response({'message' : "Password changed"})
+
+class TableViewSet(viewsets.ModelViewSet):
+   queryset = Table.objects.all()
+   serializer_class = TableSerializer
+
+   def get_permissions(self):
+      if self.action in ['list', 'retrieve', 'request_assistance', 'clear_assistance']:
+         return [IsAuthenticated()]
+      return [IsStaffOrReadOnly()]
+   
+   @action(detail=True, methods=['post'], url_path='assign-waiter')
+   def assign_waiter(self, request, pk = None):
+      if request.user.role not in ['admin', 'manager', 'foh']:
+         return Response(status=status.HTTP_403_FORBIDDEN)
+      table = self.get_object()
+      waiter_id = request.data.get('waiter_id')
+      if waiter_id is None:
+         table.waiter = None
+         table.save()
+         return Response(self.get_serializer(table).data)
+      try:
+         waiter = User.objects.get(id=waiter_id, role='foh', is_active=True)
+      except User.DoesNotExist:
+         return Response({'detail': 'Invalid FoH ID.'}, status=status.HTTP_400_BAD_REQUEST)
+      table.waiter=waiter
+      table.save()
+      return Response(self.get_serializer(table).data)
+
+   @action(detail=True, methods=['post'], url_path='request-assistance', permission_classes=[IsAuthenticated])
+   def request_assistance(self, request, pk=None):
+     table = self.get_object()
+     table.needs_assistance = True
+     table.save()
+     return Response(self.get_serializer(table).data)
+
+   @action(detail=True, methods=['post'], url_path='clear-assistance', permission_classes=[IsAuthenticated])
+   def clear_assistance(self, request, pk=None):
+       if request.user.role not in ['admin', 'manager', 'foh']:
+           return Response(status=status.HTTP_403_FORBIDDEN)
+       table = self.get_object()
+       table.needs_assistance = False
+       table.save()
+       return Response(self.get_serializer(table).data)

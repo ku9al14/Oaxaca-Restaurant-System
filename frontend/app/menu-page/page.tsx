@@ -27,6 +27,7 @@ export default function MenuPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [filters, setFilters] = useState<MenuFilters>({
+    availableOnly: false,
     vegetarianOnly: false,
     glutenFreeOnly: false,
     maxPrice: 25,
@@ -74,6 +75,16 @@ export default function MenuPage() {
   const filteredItems = useMemo(() => {
     let items = [...menuItems];
 
+    // Apply availability feature
+    if (filters.availableOnly) {
+      items = items.filter((item) => {
+        if (typeof (item as any).stock_quantity === "number") {
+          return (item as any).stock_quantity > 0;
+        }
+        return (item as any).available === true;
+      });
+    }
+
     // Apply vegetarian filter
     if (filters.vegetarianOnly) {
       items = items.filter((item) => item.is_vegetarian || item.is_vegan);
@@ -88,9 +99,9 @@ export default function MenuPage() {
     if (filters.excludeAllergens.length > 0) {
       items = items.filter((item) => {
         // Check if item contains any of the excluded allergens
-        return !item.allergen_details.some((allergen) =>
+        return !(item.allergen_details.some((allergen) =>
           filters.excludeAllergens.includes(allergen.name)
-        );
+        ) ?? false);
       });
     }
 
@@ -141,6 +152,7 @@ export default function MenuPage() {
 
   const clearAll = () => {
     setFilters({
+      availableOnly: false,
       vegetarianOnly: false,
       glutenFreeOnly: false,
       maxPrice: 25,

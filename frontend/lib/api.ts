@@ -1,4 +1,5 @@
 import { MenuItem, Category, Allergen, BasketItem } from '@/types/menu';
+import { Table } from '@/types/table';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api';
 
@@ -50,7 +51,71 @@ export async function fetchAllergens(): Promise<Allergen[]> {
   return response.json();
 }
 
-export async function placeOrder(items: BasketItem[]): Promise<{ id: number }> {
+export async function fetchWaiters(): Promise<any[]> {
+  const token = localStorage.getItem('auth_token');
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/users/?role=foh`, {
+    headers: {
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch waiters');
+  }
+
+  return response.json();
+}
+
+export async function assignWaiterToTable(tableId: number, waiterId: number | null): Promise<Table> {
+  const token = localStorage.getItem('auth_token');
+
+  if (!token) {
+    throw new Error('Not authenticated');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/tables/${tableId}/assign-waiter/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    },
+    body: JSON.stringify({ waiter_id: waiterId })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to update table assignment');
+  }
+
+  return response.json();
+}
+
+export async function fetchTables(): Promise<Table[]> {
+  const token = localStorage.getItem('auth_token');
+
+  const headers: HeadersInit = {};
+  if (token && token !== 'guest_demo_token') {
+    headers['Authorization'] = `Token ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE_URL}/tables/`, {
+    headers,
+    next: { revalidate: 10 },
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch tables');
+  }
+
+  return response.json();
+}
+
+export async function placeOrder(items: BasketItem[], location: 'eatin' | 'takeaway', table_number?: number): Promise<{ id: number }> {
   const token = localStorage.getItem('auth_token');
 
   // If guest/demo user
@@ -69,16 +134,25 @@ export async function placeOrder(items: BasketItem[]): Promise<{ id: number }> {
     quantity: item.quantity
   }));
 
+  const payload: any = {
+    location: location,
+    items: orderItems,
+  };
+
+  if (location === 'eatin') {
+    if (!table_number) {
+      throw new Error('Please select a table');
+    }
+    payload.table = table_number;
+  }
+
   const response = await fetch(`${API_BASE_URL}/orders/`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Token ${token}`
     },
-    body: JSON.stringify({
-      table_number: 1, // Default to table 1 for now
-      items: orderItems,
-    })
+    body: JSON.stringify(payload)
   });
 
   if (!response.ok) {
@@ -97,10 +171,25 @@ export async function placeOrder(items: BasketItem[]): Promise<{ id: number }> {
     console.error('Response status:', response.status);
 
     // Handle validation errors which come as an object
-    if (errorData.items) {
-      throw new Error(Array.isArray(errorData.items) ? errorData.items[0] : errorData.items);
+    // Django REST Framework returns errors shaped like: {"field_name": ["Error string"]}
+    let errorMessage = 'Failed to place order';
+
+    if (errorData.detail) {
+      errorMessage = errorData.detail;
+    } else if (errorData.error) {
+      errorMessage = errorData.error;
+    } else if (typeof errorData === 'object' && errorData !== null) {
+      // Find the first error string in the dictionary
+      const firstKey = Object.keys(errorData)[0];
+      if (firstKey) {
+        const firstError = errorData[firstKey];
+        errorMessage = Array.isArray(firstError) ? firstError[0] : firstError;
+      }
+    } else if (typeof errorData === 'string') {
+      errorMessage = errorData;
     }
-    throw new Error(errorData.detail || errorData.error || JSON.stringify(errorData) || 'Failed to place order');
+
+    throw new Error(errorMessage);
   }
 
   return response.json();
@@ -296,6 +385,69 @@ export async function incrementStock(itemId: number, increment: number): Promise
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.detail || 'Failed to update stock');
+  }
+
+  return response.json();
+}
+
+// Request waiter assistance for a table
+export async function requestAssistance(tableId: number): Promise<import('@/types/table').Table> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/tables/${tableId}/request-assistance/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to request assistance');
+  }
+
+  return response.json();
+}
+
+// Clear assistance flag for a table (staff only)
+export async function clearAssistance(tableId: number): Promise<import('@/types/table').Table> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/tables/${tableId}/clear-assistance/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to clear assistance');
+  }
+
+  return response.json();
+}
+
+// Mark an order as paid
+export async function payOrder(orderId: number): Promise<import('@/types/order').Order> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/orders/${orderId}/pay/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to process payment');
   }
 
   return response.json();

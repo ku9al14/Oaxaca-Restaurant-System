@@ -8,11 +8,17 @@ export type MenuItem = {
   price?: string;
   image?: string;
   tag?: string | null;
+
+  available?: boolean;
+  stock_quantity?: number;
 };
+
 
 export type MenuFilters = {
   vegetarianOnly: boolean;
   glutenFreeOnly: boolean;
+
+  availableOnly: boolean;
 };
 
 function containsGluten(allergens: string[] | undefined) {
@@ -20,8 +26,15 @@ function containsGluten(allergens: string[] | undefined) {
   return allergens.some((a) => a.toLowerCase().includes("gluten"));
 }
 
+function isItemAvailable(item: MenuItem) {
+  if (typeof item.stock_quantity === "number") return item.stock_quantity > 0;
+
+  return item.available !== false;
+}
+
 export function filterMenu(items: MenuItem[], filters: MenuFilters) {
   return items.filter((item) => {
+    if (filters.availableOnly && !isItemAvailable(item)) return false;
     if (filters.vegetarianOnly && !item.is_vegetarian) return false;
     if (filters.glutenFreeOnly && containsGluten(item.allergens)) return false;
     return true;

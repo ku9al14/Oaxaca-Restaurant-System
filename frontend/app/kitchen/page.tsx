@@ -18,10 +18,12 @@ export default function KitchenOrdersPage() {
       setError(null);
       const allOrders = await fetchOrders();
       // Filter for only "preparing" status orders
-      const preparingOrders = allOrders.filter(order => order.status === 'preparing');
+      const preparingOrders = allOrders.filter(
+        (order) => order.status === "preparing"
+      );
       setOrders(preparingOrders);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch orders');
+      setError(err instanceof Error ? err.message : "Failed to fetch orders");
     } finally {
       setIsLoading(false);
     }
@@ -37,11 +39,13 @@ export default function KitchenOrdersPage() {
 
   const handleOrderUpdate = (updatedOrder: Order) => {
     // If order status changed to 'ready', remove it from kitchen view
-    if (updatedOrder.status === 'ready') {
-      setOrders(prev => prev.filter(o => o.id !== updatedOrder.id));
+    if (updatedOrder.status === "ready") {
+      setOrders((prev) => prev.filter((o) => o.id !== updatedOrder.id));
     } else {
       // Update the order in the list
-      setOrders(prev => prev.map(o => o.id === updatedOrder.id ? updatedOrder : o));
+      setOrders((prev) =>
+        prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o))
+      );
     }
   };
 
@@ -67,7 +71,9 @@ export default function KitchenOrdersPage() {
         <div className="pt-20 min-h-screen">
           <div className="max-w-6xl mx-auto px-6 py-16">
             <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-              <p className="text-red-800 font-medium mb-2">Failed to load orders</p>
+              <p className="text-red-800 font-medium mb-2">
+                Failed to load orders
+              </p>
               <p className="text-red-600 text-sm mb-4">{error}</p>
               <button
                 onClick={loadOrders}
@@ -93,7 +99,8 @@ export default function KitchenOrdersPage() {
             <div>
               <h1 className="text-3xl font-serif">Kitchen Orders Dashboard</h1>
               <p className="text-sm text-muted-foreground mt-1">
-                {orders.length} order{orders.length !== 1 ? 's' : ''} being prepared
+                {orders.length} order{orders.length !== 1 ? "s" : ""} being
+                prepared
               </p>
             </div>
           </div>
@@ -101,7 +108,9 @@ export default function KitchenOrdersPage() {
           {orders.length === 0 ? (
             <div className="bg-muted/20 border border-muted rounded-lg p-12 text-center">
               <ChefHat className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-              <p className="text-lg font-medium text-foreground mb-2">No orders in the kitchen</p>
+              <p className="text-lg font-medium text-foreground mb-2">
+                No orders in the kitchen
+              </p>
               <p className="text-sm text-muted-foreground">
                 New orders will appear here automatically
               </p>

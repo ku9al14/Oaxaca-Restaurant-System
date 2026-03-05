@@ -29,9 +29,13 @@ export interface Order {
     id: number;
     table?: number;
     table_details?: {
+        id: number;
         number: number;
         status: string;
         size: number;
+        waiter?: number;
+        waiter_name?: string;
+        needs_assistance?: boolean;
     };
     status: OrderStatus;
     location: 'eatin' | 'takeaway';
@@ -39,6 +43,7 @@ export interface Order {
     ready_at?: string;
     delivered_at?: string;
     confirmed_by_staff?: boolean;
+    has_paid?: boolean;
     items: OrderItem[];
     total_price: string;
     user: number;

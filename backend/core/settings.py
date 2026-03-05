@@ -151,3 +151,14 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ],
 }
+
+# Fix Django 6.0 test runner compatibility with Python 3.11
+# Django 6.0 passes 'durations' to TextTestRunner which only exists in Python 3.12+
+import sys
+if sys.version_info < (3, 12):
+    import unittest
+    _orig_init = unittest.TextTestRunner.__init__
+    def _patched_init(self, *args, **kwargs):
+        kwargs.pop('durations', None)
+        return _orig_init(self, *args, **kwargs)
+    unittest.TextTestRunner.__init__ = _patched_init

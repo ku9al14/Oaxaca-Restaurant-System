@@ -389,3 +389,66 @@ export async function incrementStock(itemId: number, increment: number): Promise
 
   return response.json();
 }
+
+// Request waiter assistance for a table
+export async function requestAssistance(tableId: number): Promise<import('@/types/table').Table> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/tables/${tableId}/request-assistance/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to request assistance');
+  }
+
+  return response.json();
+}
+
+// Clear assistance flag for a table (staff only)
+export async function clearAssistance(tableId: number): Promise<import('@/types/table').Table> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/tables/${tableId}/clear-assistance/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to clear assistance');
+  }
+
+  return response.json();
+}
+
+// Mark an order as paid
+export async function payOrder(orderId: number): Promise<import('@/types/order').Order> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/orders/${orderId}/pay/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to process payment');
+  }
+
+  return response.json();
+}

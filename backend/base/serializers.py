@@ -128,8 +128,7 @@ class OrderSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({'table': 'A table must be selected for eat-in orders.'})
         if location == 'eatin' and table.status == 'taken':
             raise serializers.ValidationError({'table': f'Table {table.number} is already taken.'})
-        if location == 'takeawat=y' and not has_paid:
-            raise serializers.ValidationError({'has_paid': 'Takeaway orders must be paid before placing the order.'})
+        # Takeaway payment is handled at the counter, not required at order time
         return attrs
     
     def create(self, validated_data):

@@ -2,13 +2,13 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { Table } from "@/types/table";
-import { fetchTables, assignWaiterToTable, fetchWaiters } from "@/lib/api";
+import { fetchTables, assignWaiterToTable, fetchWaiters, clearAssistance } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/landing/footer";
 import { toast } from "sonner";
-import { Loader2, Users, Map } from "lucide-react";
+import { Loader2, Users, Map, Bell, BellOff } from "lucide-react";
 
 export default function StaffTablesPage() {
     const { user, isManager, isAdmin, isWaiter } = useAuth();
@@ -16,10 +16,13 @@ export default function StaffTablesPage() {
     const [waiters, setWaiters] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [assigningId, setAssigningId] = useState<number | null>(null);
+    const [clearingId, setClearingId] = useState<number | null>(null);
 
     // Only Managers and Admins can assign tables/zones
     const canAssign = isManager || isAdmin;
     const canView = isManager || isAdmin || isWaiter;
+
+    const alertCount = tables.filter(t => t.needs_assistance).length;
 
     const loadData = useCallback(async () => {
         try {
@@ -39,7 +42,7 @@ export default function StaffTablesPage() {
 
     useEffect(() => {
         loadData();
-        const interval = setInterval(loadData, 15000); // 15 sec refresh
+        const interval = setInterval(loadData, 10000); // 10 sec refresh for faster alert detection
         return () => clearInterval(interval);
     }, [loadData]);
 
@@ -48,11 +51,24 @@ export default function StaffTablesPage() {
         try {
             await assignWaiterToTable(tableId, waiterId);
             toast.success(waiterId ? `Assigned waiter to Table ${tableId}` : `Cleared waiter matching for Table ${tableId}`);
-            await loadData(); // Refresh UI
+            await loadData();
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "Failed to assign table");
         } finally {
             setAssigningId(null);
+        }
+    };
+
+    const handleClearAssistance = async (table: Table) => {
+        setClearingId(table.id);
+        try {
+            await clearAssistance(table.id);
+            toast.success(`Cleared assistance alert for Table ${table.number}`);
+            await loadData();
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Failed to clear alert");
+        } finally {
+            setClearingId(null);
         }
     };
 
@@ -101,10 +117,20 @@ export default function StaffTablesPage() {
                                 {canAssign ? "Assign specific waiters to cover specific tables for the shift." : "View your assigned zones for this shift."}
                             </p>
                         </div>
-                        <Button variant="outline" onClick={loadData} disabled={isLoading}>
-                            {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-                            Refresh Floor
-                        </Button>
+                        <div className="flex items-center gap-3">
+                            {alertCount > 0 && (
+                                <div className="flex items-center gap-2 px-3 py-2 bg-red-50 border border-red-200 rounded-lg">
+                                    <Bell className="w-4 h-4 text-red-600 animate-bounce" />
+                                    <span className="text-sm font-semibold text-red-700">
+                                        {alertCount} {alertCount === 1 ? 'table needs' : 'tables need'} assistance
+                                    </span>
+                                </div>
+                            )}
+                            <Button variant="outline" onClick={loadData} disabled={isLoading}>
+                                {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                                Refresh Floor
+                            </Button>
+                        </div>
                     </div>
 
                     <div className="bg-card p-6 md:p-8 rounded-xl border shadow-sm">
@@ -113,16 +139,36 @@ export default function StaffTablesPage() {
                                 const isTaken = table.status === 'taken';
                                 const hasWaiter = table.waiter !== null && table.waiter !== undefined;
                                 const isAssigning = assigningId === table.id;
+                                const needsHelp = table.needs_assistance;
+                                const isClearing = clearingId === table.id;
 
                                 return (
                                     <div
                                         key={table.id}
                                         className={`
-                      relative rounded-xl border-2 p-4 flex flex-col h-full transition-all
-                      ${hasWaiter ? 'border-primary/50 bg-primary/5 shadow-sm' : 'border-border bg-background'}
-                      ${isTaken ? 'border-destructive/30 bg-destructive/5' : ''}
-                    `}
+                                            relative rounded-xl border-2 p-4 flex flex-col h-full transition-all duration-300
+                                            ${needsHelp
+                                                ? 'border-red-400 bg-red-50 shadow-md ring-2 ring-red-200 dark:bg-red-950/20 dark:border-red-500 dark:ring-red-800'
+                                                : hasWaiter
+                                                    ? 'border-primary/50 bg-primary/5 shadow-sm'
+                                                    : isTaken
+                                                        ? 'border-destructive/30 bg-destructive/5'
+                                                        : 'border-border bg-background'
+                                            }
+                                        `}
                                     >
+                                        {/* Assistance Alert Badge */}
+                                        {needsHelp && (
+                                            <div className="absolute -top-2.5 -right-2.5 z-10">
+                                                <div className="relative">
+                                                    <div className="absolute inset-0 bg-red-500 rounded-full animate-ping opacity-40" />
+                                                    <div className="relative bg-red-500 text-white rounded-full p-1.5 shadow-lg">
+                                                        <Bell className="w-3.5 h-3.5" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+
                                         <div className="flex justify-between items-start mb-2">
                                             <span className="font-serif text-2xl font-bold">
                                                 {table.number}
@@ -163,6 +209,23 @@ export default function StaffTablesPage() {
                                                 </div>
                                             )}
                                         </div>
+
+                                        {/* Clear Assistance Button */}
+                                        {needsHelp && (
+                                            <Button
+                                                size="sm"
+                                                onClick={() => handleClearAssistance(table)}
+                                                disabled={isClearing}
+                                                className="w-full bg-red-500 hover:bg-red-600 text-white text-xs mt-auto shadow-sm"
+                                            >
+                                                {isClearing ? (
+                                                    <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                                                ) : (
+                                                    <BellOff className="w-3.5 h-3.5 mr-1.5" />
+                                                )}
+                                                Clear Alert
+                                            </Button>
+                                        )}
                                     </div>
                                 );
                             })}

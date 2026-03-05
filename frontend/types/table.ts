@@ -7,4 +7,5 @@ export interface Table {
     size: number;
     waiter?: number;
     waiter_name?: string;
+    needs_assistance?: boolean;
 }

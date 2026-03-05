@@ -9,7 +9,7 @@ import { useState, useEffect } from "react";
 import { formatDuration } from "@/lib/utils";
 import { differenceInSeconds } from "date-fns";
 import { toast } from "sonner";
-import { Clock, CheckCircle, XCircle, ChefHat, Truck } from "lucide-react";
+import { Clock, CheckCircle, CheckCircle2, XCircle, ChefHat, Truck, CreditCard } from "lucide-react";
 
 interface AdminOrderCardProps {
   order: Order;
@@ -144,9 +144,23 @@ export function AdminOrderCard({ order, onOrderUpdate, onOrderRemove }: AdminOrd
             {order.location === 'takeaway' || (!order.table && !order.table_details) ? 'Takeaway' : `Table ${order.table_details?.number || order.table}`}
             {order.username && <span className="ml-2 font-normal">({order.username})</span>}
           </p>
-          <div className={`flex items-center gap-1.5 text-sm font-medium ${statusConfig.color} mt-1`}>
-            <StatusIcon className="h-4 w-4" />
-            <span>{statusConfig.label}</span>
+          <div className="flex items-center gap-2 mt-1 flex-wrap">
+            <div className={`flex items-center gap-1.5 text-sm font-medium ${statusConfig.color}`}>
+              <StatusIcon className="h-4 w-4" />
+              <span>{statusConfig.label}</span>
+            </div>
+            {order.has_paid && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full">
+                <CheckCircle2 className="h-3 w-3" />
+                Paid
+              </span>
+            )}
+            {order.status === 'delivered' && order.location === 'eatin' && !order.has_paid && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-full animate-pulse">
+                <CreditCard className="h-3 w-3" />
+                Awaiting Payment
+              </span>
+            )}
           </div>
         </div>
 

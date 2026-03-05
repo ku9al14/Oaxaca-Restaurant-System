@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Category, Allergen, MenuItem, Order, OrderItem, User
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table
 
 # 1. Custom User Admin (Kept your existing logic)
 class UserAdmin(admin.ModelAdmin):
@@ -31,10 +31,19 @@ class OrderItemInline(admin.TabularInline):
 
 # 4. Custom Order Admin
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ('id', 'table_number', 'user', 'status', 'total_price', 'created_at')
+    list_display = ('id', 'get_table_number', 'user', 'status', 'total_price', 'created_at')
     list_filter = ('status', 'created_at')
-    search_fields = ('table_number', 'user__username') # Search by table or username
+    search_fields = ('table__number', 'user__username') # Search by table or username
     inlines = [OrderItemInline] # <--- Adds the list of food items to the order page
+
+    def get_table_number(self, obj):
+        return obj.table.number if obj.table else 'Takeaway'
+    get_table_number.admin_order_field = 'table__number'
+
+class TableAdmin(admin.ModelAdmin):
+    list_display = ('number', 'size', 'status')
+    list_filter = ('status',)
+    search_fields = ('number',)
 
 # Registering models
 admin.site.register(Category)
@@ -42,3 +51,4 @@ admin.site.register(Allergen)
 admin.site.register(MenuItem, MenuItemAdmin) # Use the custom admin
 admin.site.register(Order, OrderAdmin)       # Use the custom admin
 admin.site.register(User, UserAdmin)
+admin.site.register(Table, TableAdmin)

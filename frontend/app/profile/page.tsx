@@ -1,17 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, ShoppingBasket, Clock, User as UserIcon, LogOut, Edit } from 'lucide-react';
+import { Loader2, ShoppingBasket, Clock, User as UserIcon, LogOut, Edit, Utensils, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/landing/footer';
 import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
+import { CustomerOrderCard } from '@/components/order/CustomerOrderCard';
 import { useBasket } from '@/contexts/BasketContext';
 import { toast } from 'sonner';
 import { fetchOrders } from '@/lib/api';
+import { Order } from '@/types/order';
 
 interface User {
     id: number;
@@ -34,33 +36,23 @@ const DEMO_USER: User = {
     date_joined: new Date().toISOString()
 };
 
-const MOCK_ORDERS = [
-    {
-        id: 1234,
-        status: 'cooking',
-        items: 3,
-        total: 45.00,
-        estimated_time: '15 mins',
-        progress: 60
-    },
-    {
-        id: 1233,
-        status: 'delivered',
-        items: 2,
-        total: 28.50,
-        estimated_time: 'Completed',
-        progress: 100
-    }
-];
-
 export default function ProfilePage() {
     const router = useRouter();
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
     const [editMode, setEditMode] = useState(false);
     const { state: basketState, totalPrice } = useBasket();
+    const [orders, setOrders] = useState<Order[]>([]);
+    const [isRefreshing, setIsRefreshing] = useState(false);
 
-    const [orders, setOrders] = useState<any[]>([]);
+    const loadOrders = useCallback(async () => {
+        try {
+            const ordersData = await fetchOrders();
+            setOrders(ordersData);
+        } catch (err) {
+            console.error("Failed to load orders", err);
+        }
+    }, []);
 
     useEffect(() => {
         const token = localStorage.getItem('auth_token');
@@ -115,12 +107,45 @@ export default function ProfilePage() {
         loadData();
     }, [router]);
 
+    // Auto-refresh orders every 15 seconds
+    useEffect(() => {
+        if (!user || user.username === 'guest_demo') return;
+        const interval = setInterval(loadOrders, 15000);
+        return () => clearInterval(interval);
+    }, [user, loadOrders]);
+
     const handleLogout = () => {
         localStorage.removeItem('auth_token');
         localStorage.removeItem('user');
         toast.success('Logged out successfully');
         router.push('/');
     };
+
+    const handleOrderUpdate = (updatedOrder: Order) => {
+        setOrders(prev => prev.map(o => o.id === updatedOrder.id ? updatedOrder : o));
+    };
+
+    const handleManualRefresh = async () => {
+        setIsRefreshing(true);
+        await loadOrders();
+        setIsRefreshing(false);
+    };
+
+    // Sort orders: active eat-in first, then by date (newest first)
+    const sortedOrders = [...orders].sort((a, b) => {
+        const aIsActiveEatin = a.location === 'eatin' && !a.has_paid && a.status !== 'delivered';
+        const bIsActiveEatin = b.location === 'eatin' && !b.has_paid && b.status !== 'delivered';
+        if (aIsActiveEatin && !bIsActiveEatin) return -1;
+        if (!aIsActiveEatin && bIsActiveEatin) return 1;
+        // Then unpaid eat-in that are delivered
+        const aUnpaidEatin = a.location === 'eatin' && !a.has_paid;
+        const bUnpaidEatin = b.location === 'eatin' && !b.has_paid;
+        if (aUnpaidEatin && !bUnpaidEatin) return -1;
+        if (!aUnpaidEatin && bUnpaidEatin) return 1;
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    });
+
+    const activeEatInCount = orders.filter(o => o.location === 'eatin' && !o.has_paid).length;
 
     if (loading) {
         return (
@@ -160,7 +185,7 @@ export default function ProfilePage() {
                             </div>
                             <div className="flex-1">
                                 <CardTitle>{user.first_name} {user.last_name}</CardTitle>
-                                <CardDescription>@{user.username} • {user.role.charAt(0).toUpperCase() + user.role.slice(1)}</CardDescription>
+                                <CardDescription>@{user.username} &bull; {user.role.charAt(0).toUpperCase() + user.role.slice(1)}</CardDescription>
                             </div>
                             <Button
                                 variant="ghost"
@@ -190,17 +215,76 @@ export default function ProfilePage() {
                         </CardContent>
                     </Card>
 
-                    <Tabs defaultValue="basket" className="w-full">
+                    <Tabs defaultValue="orders" className="w-full">
                         <TabsList className="grid w-full grid-cols-2 max-w-md">
+                            <TabsTrigger value="orders">
+                                <Clock className="h-4 w-4 mr-2" />
+                                Orders
+                                {activeEatInCount > 0 && (
+                                    <span className="ml-2 inline-flex items-center justify-center h-5 min-w-5 px-1.5 text-xs font-bold text-white bg-primary rounded-full">
+                                        {activeEatInCount}
+                                    </span>
+                                )}
+                            </TabsTrigger>
                             <TabsTrigger value="basket">
                                 <ShoppingBasket className="h-4 w-4 mr-2" />
                                 Basket ({basketState.items.length})
                             </TabsTrigger>
-                            <TabsTrigger value="orders">
-                                <Clock className="h-4 w-4 mr-2" />
-                                Orders
-                            </TabsTrigger>
                         </TabsList>
+
+                        <TabsContent value="orders" className="mt-6">
+                            <Card>
+                                <CardHeader>
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <CardTitle>Your Orders</CardTitle>
+                                            <CardDescription>Track your active and past orders</CardDescription>
+                                        </div>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={handleManualRefresh}
+                                            disabled={isRefreshing}
+                                            className="text-muted-foreground hover:text-foreground"
+                                        >
+                                            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                                        </Button>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    {sortedOrders.length === 0 ? (
+                                        <div className="flex flex-col items-center justify-center py-12 text-center border-2 border-dashed rounded-lg bg-muted/10">
+                                            <Utensils className="h-10 w-10 text-muted-foreground mb-3 opacity-50" />
+                                            <h3 className="font-semibold text-lg">No orders yet</h3>
+                                            <p className="text-sm text-muted-foreground mb-4">Your orders will appear here once you place one.</p>
+                                            <Button onClick={() => router.push('/menu-page')} className="bg-primary hover:bg-primary/90">
+                                                Browse Menu
+                                            </Button>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-4">
+                                            {/* Active Dine-In Section Header */}
+                                            {activeEatInCount > 0 && (
+                                                <div className="flex items-center gap-2 pb-1">
+                                                    <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+                                                    <p className="text-sm font-medium text-primary">
+                                                        {activeEatInCount} active dine-in {activeEatInCount === 1 ? 'order' : 'orders'}
+                                                    </p>
+                                                </div>
+                                            )}
+
+                                            {sortedOrders.map((order) => (
+                                                <CustomerOrderCard
+                                                    key={order.id}
+                                                    order={order}
+                                                    onOrderUpdate={handleOrderUpdate}
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
 
                         <TabsContent value="basket" className="mt-6">
                             <Card>
@@ -231,59 +315,8 @@ export default function ProfilePage() {
                                                 <span className="text-lg font-bold">Total</span>
                                                 <span className="text-lg font-bold text-primary">£{totalPrice.toFixed(2)}</span>
                                             </div>
-                                            <Button className="w-full bg-primary hover:bg-primary/90" onClick={() => router.push('/order-confirmation?orderId=1234')}>
-                                                Proceed to Checkout
-                                            </Button>
                                         </div>
                                     )}
-                                </CardContent>
-                            </Card>
-                        </TabsContent>
-
-                        <TabsContent value="orders" className="mt-6">
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>Your Orders</CardTitle>
-                                    <CardDescription>Track your active and past orders</CardDescription>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="space-y-4">
-                                        {orders.length === 0 ? (
-                                            <p className="text-muted-foreground text-center py-8">No orders yet.</p>
-                                        ) : (
-                                            orders.map((order) => (
-                                                <div key={order.id} className="rounded-lg border p-4">
-                                                    <div className="flex justify-between items-start mb-2">
-                                                        <div className="flex flex-col">
-                                                            <span className="font-semibold">Order #{order.id}</span>
-                                                            <span className="text-xs text-muted-foreground">
-                                                                {new Date(order.created_at).toLocaleString()}
-                                                            </span>
-                                                        </div>
-                                                        <span className={`text-xs px-2 py-0.5 rounded-full ${order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                            order.status === 'ready' ? 'bg-green-100 text-green-800' :
-                                                                'bg-gray-100 text-gray-800'
-                                                            }`}>
-                                                            {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
-                                                        </span>
-                                                    </div>
-                                                    <p className="text-sm text-muted-foreground pb-2 border-b mb-2">
-                                                        {order.items.length} items • £{parseFloat(order.total_price).toFixed(2)}
-                                                    </p>
-                                                    <div className="space-y-1">
-                                                        {order.items.map((item: any, idx: number) => (
-                                                            <div key={idx} className="flex justify-between text-sm">
-                                                                <span className="text-muted-foreground">
-                                                                    {item.quantity}x {item.menu_item?.name || 'Unknown Item'}
-                                                                </span>
-                                                                <span>£{((parseFloat(item.menu_item?.price || '0') * item.quantity)).toFixed(2)}</span>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            ))
-                                        )}
-                                    </div>
                                 </CardContent>
                             </Card>
                         </TabsContent>

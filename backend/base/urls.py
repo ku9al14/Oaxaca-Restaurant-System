@@ -1,6 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import CategoryViewSet, AllergenViewSet, MenuItemViewSet, OrderViewSet, UserViewSet, login, forgot_password, reset_password
+from .views import CategoryViewSet, AllergenViewSet, MenuItemViewSet, OrderViewSet, UserViewSet, login, forgot_password, reset_password, TableViewSet
 
 # Create the router and register our viewsets
 router = DefaultRouter()
@@ -9,6 +9,7 @@ router.register(r'allergens', AllergenViewSet)
 router.register(r'menu-items', MenuItemViewSet)
 router.register(r'orders', OrderViewSet, basename='order')
 router.register(r'users', UserViewSet)
+router.register(r'tables', TableViewSet)
 
 #  api urls are sent here from core/urls.py
 urlpatterns = [

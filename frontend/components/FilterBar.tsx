@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
 export type MenuFilters = {
+  availableOnly: boolean;
   vegetarianOnly: boolean;
   glutenFreeOnly: boolean;
   maxPrice: number;
@@ -22,6 +23,7 @@ type Props = {
 };
 
 const DEFAULT_FILTERS: MenuFilters = {
+  availableOnly: false,
   vegetarianOnly: false,
   glutenFreeOnly: false,
   maxPrice: 25,
@@ -34,6 +36,7 @@ const DEFAULT_FILTERS: MenuFilters = {
 // Check if filters have been modified from defaults
 function hasActiveFilters(filters: MenuFilters): boolean {
   return (
+    filters.availableOnly !== DEFAULT_FILTERS.availableOnly ||
     filters.vegetarianOnly !== DEFAULT_FILTERS.vegetarianOnly ||
     filters.glutenFreeOnly !== DEFAULT_FILTERS.glutenFreeOnly ||
     filters.maxPrice !== DEFAULT_FILTERS.maxPrice ||
@@ -139,6 +142,22 @@ export default function FilterBar({ filters, onChange, onClear }: Props) {
                 Dietary Options
               </h4>
               <div className="flex flex-wrap gap-4">
+
+                {/* Availability Filter */}
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={filters.availableOnly}
+                    onChange={(e) => 
+                      onChange({ ...filters, availableOnly: e.target.checked })
+                    }
+                    className="w-4 h-4 rounded border-border text-primary focus:ring-primary cursor-pointer accent-primary"
+                  />
+                <span className="font-sans text-sm text-foreground">Available Only</span>
+                </label>
+
+
+                {/* Vegetarian */}
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"

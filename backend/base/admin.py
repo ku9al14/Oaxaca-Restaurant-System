@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table, Ingredient, OrderItemModification
 
 # 1. Custom User Admin (Kept your existing logic)
 class UserAdmin(admin.ModelAdmin):
@@ -45,6 +45,14 @@ class TableAdmin(admin.ModelAdmin):
     list_filter = ('status',)
     search_fields = ('number',)
 
+class IngredientAdmin(admin.ModelAdmin):
+    list_display = ('name', 'extra_price')
+    search_fields = ('name',)
+
+class OrderItemModificationInline(admin.TabularInline):
+    model = OrderItemModification
+    extra = 0
+
 # Registering models
 admin.site.register(Category)
 admin.site.register(Allergen)
@@ -52,3 +60,5 @@ admin.site.register(MenuItem, MenuItemAdmin) # Use the custom admin
 admin.site.register(Order, OrderAdmin)       # Use the custom admin
 admin.site.register(User, UserAdmin)
 admin.site.register(Table, TableAdmin)
+admin.site.register(Ingredient, IngredientAdmin)
+admin.site.register(OrderItemModification)

@@ -9,7 +9,7 @@ class UserAdmin(admin.ModelAdmin):
 
 # 2. Custom Menu Item Admin (New features!)
 class MenuItemAdmin(admin.ModelAdmin):
-    list_display = ('name', 'category', 'price', 'stock_quantity', 'is_available', 'is_low_stock_display')
+    list_display = ('name', 'category', 'stock_price', 'profit_margin', 'retail_price', 'stock_quantity', 'is_available', 'is_low_stock_display')
     list_filter = ('category',)
     search_fields = ('name',)
     list_editable = ('stock_quantity',)  # Edit stock directly from list view

@@ -1,7 +1,6 @@
 from time import timezone
 from django.db import models
 from django.contrib.auth.models import AbstractUser
-from decimal import Decimal
 
 class Table(models.Model):
   STATUS_CHOICES = [
@@ -76,9 +75,9 @@ class MenuItem(models.Model):
     
     def save(self, *args, **kwargs):
         if self.profit_margin >60:
-            self.retail_price = ((self.profit_margin+100)/Decimal('100'))*self.stock_price
+            self.retail_price = ((self.profit_margin+100)/100)*float(self.stock_price)
         else:
-            self.retail_price = Decimal('1.60')*self.stock_price
+            self.retail_price = 1.60*float(self.stock_price)
         super().save(*args, **kwargs)
 
 # order model

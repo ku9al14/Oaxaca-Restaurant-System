@@ -120,6 +120,7 @@ class Order(models.Model):
 class Ingredient(models.Model):
     name=models.CharField(max_length=100)
     #allow the customization to change the price(charge for bacon, don't change for removed onion)
+    extra_price=models.DecimalField(max_digits=5, decimal_places=2,default=0)
     def __str__(self):
         return self.name
 

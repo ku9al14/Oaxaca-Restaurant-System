@@ -8,4 +8,5 @@ export interface Table {
     waiter?: number;
     waiter_name?: string;
     needs_assistance?: boolean;
+    current_suggestions?: string;
 }

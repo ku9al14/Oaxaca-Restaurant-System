@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, Suspense } from "react";
 import Image from "next/image";
 import { Search, Loader2 } from "lucide-react";
 import FilterBar, { MenuFilters } from "@/components/FilterBar";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MenuItemCard } from "@/components/menu/MenuItemCard";
 import { MenuItem } from "@/types/menu";
+import { CustomerSuggestionPoller } from "@/components/CustomerSuggestionPoller";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api';
 
@@ -293,6 +294,9 @@ export default function MenuPage() {
         </section>
       </main>
 
+      <Suspense fallback={null}>
+        <CustomerSuggestionPoller />
+      </Suspense>
       <Footer />
     </div>
   );

@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/landing/footer";
 import { toast } from "sonner";
-import { Loader2, Users, Map, Bell, BellOff } from "lucide-react";
+import { Loader2, Users, Map, Bell, BellOff, Sparkles } from "lucide-react";
+import { WaiterSuggestionBuilder } from "@/components/WaiterSuggestionBuilder";
 
 export default function StaffTablesPage() {
     const { user, isManager, isAdmin, isWaiter } = useAuth();
@@ -17,6 +18,7 @@ export default function StaffTablesPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [assigningId, setAssigningId] = useState<number | null>(null);
     const [clearingId, setClearingId] = useState<number | null>(null);
+    const [suggestModalTable, setSuggestModalTable] = useState<Table | null>(null);
 
     // Only Managers and Admins can assign tables/zones
     const canAssign = isManager || isAdmin;
@@ -226,6 +228,18 @@ export default function StaffTablesPage() {
                                                 Clear Alert
                                             </Button>
                                         )}
+
+                                        {canView && isTaken && !needsHelp && (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => setSuggestModalTable(table)}
+                                                className="w-full text-xs mt-auto border-primary/50 text-primary hover:bg-primary/10 shadow-sm transition-all"
+                                            >
+                                                <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+                                                Suggest Items
+                                            </Button>
+                                        )}
                                     </div>
                                 );
                             })}
@@ -239,6 +253,16 @@ export default function StaffTablesPage() {
                     </div>
                 </div>
             </div>
+
+            {suggestModalTable && (
+                <WaiterSuggestionBuilder
+                    tableId={suggestModalTable.id}
+                    tableNumber={suggestModalTable.number}
+                    isOpen
+                    onClose={() => setSuggestModalTable(null)}
+                />
+            )}
+
             <Footer />
         </>
     );

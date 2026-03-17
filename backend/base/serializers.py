@@ -10,7 +10,7 @@ class TableSerializer(serializers.ModelSerializer):
     waiter_name = serializers.ReadOnlyField(source='waiter.username')
     class Meta:
         model = Table
-        fields = ['id', 'number', 'status', 'size', 'waiter', 'waiter_name', 'needs_assistance']
+        fields = ['id', 'number', 'status', 'size', 'waiter', 'waiter_name', 'needs_assistance', 'current_suggestions']
         read_only_fields = ['status']
 
 # Serializer for the 'Category' model

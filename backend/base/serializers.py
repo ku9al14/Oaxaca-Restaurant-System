@@ -200,6 +200,21 @@ class OrderSerializer(serializers.ModelSerializer):
 
         return order
 
+class KitchenOrderItemSerializer(serializers.ModelSerializer):
+    modifications = ModificationSerializer(many=True, read_only=True)
+    item_name = serializers.ReadOnlyField(source='menu_item.name')
+
+    class Meta:
+        model = OrderItem
+        fields = ['item_name', 'quantity', 'modifications']
+
+class KitchenOrderSerializer(serializers.ModelSerializer):
+    items = KitchenOrderItemSerializer(many=True, read_only=True)
+    
+    class Meta:
+        model = Order
+        fields = ['id', 'table', 'status', 'created_at', 'items']
+
 # Serializer for the 'User' model
 class UserSerializer(serializers.ModelSerializer):
     class Meta:

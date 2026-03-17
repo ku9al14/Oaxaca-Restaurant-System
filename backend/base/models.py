@@ -33,6 +33,15 @@ class Allergen(models.Model):
     def __str__(self):
         return self.name
 
+
+class Ingredient(models.Model):
+    name=models.CharField(max_length=100)
+    #allow the customization to change the price(charge for bacon, don't change for removed onion)
+    extra_price=models.DecimalField(max_digits=5, decimal_places=2,default=0)
+    def __str__(self):
+        return self.name
+
+
 #main menu item
 class MenuItem(models.Model):
     name = models.CharField(max_length=100)
@@ -54,6 +63,7 @@ class MenuItem(models.Model):
     # Stock tracking - stock_quantity determines availability
     stock_quantity = models.IntegerField(default=10, help_text="Current stock count")
     low_stock_threshold = models.IntegerField(default=5, help_text="Alert when stock falls below this")
+    base_ingredients = models.ManyToManyField(Ingredient, blank=True, related_name='menu_items')
 
     #link of items to allergens
     allergens = models.ManyToManyField(Allergen, blank=True)
@@ -117,12 +127,6 @@ class Order(models.Model):
 
 # item in an order
 
-class Ingredient(models.Model):
-    name=models.CharField(max_length=100)
-    #allow the customization to change the price(charge for bacon, don't change for removed onion)
-    extra_price=models.DecimalField(max_digits=5, decimal_places=2,default=0)
-    def __str__(self):
-        return self.name
 
 class OrderItemModification(models.Model):
     MOD_CHOICES=[("add","Add"),("remove","Remove")]

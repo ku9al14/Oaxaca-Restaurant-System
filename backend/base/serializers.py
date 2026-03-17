@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
-from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table, OrderItemModification
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table, OrderItemModification, Ingredient
 
 # Serializers convert complex data, in this case models, into python datatypes.
 # They also provide deserialization to convert parsed datatypes back into complex data.
@@ -83,8 +83,12 @@ class MenuItemSerializer(serializers.ModelSerializer):
 
 
 class ModificationSerializer(serializers.ModelSerializer):
+    # This allows the serializer to turn the ID from your test into an object
+    ingredient = serializers.PrimaryKeyRelatedField(queryset=Ingredient.objects.all())
+
     class Meta:
-        fields=['ingredient','action']
+        model = OrderItemModification  
+        fields = ['ingredient', 'action']
 
 # Serializer for the 'OrderItem' model
 class OrderItemSerializer(serializers.ModelSerializer):

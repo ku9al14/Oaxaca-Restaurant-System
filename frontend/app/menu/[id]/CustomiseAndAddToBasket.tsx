@@ -9,7 +9,7 @@ interface Props {
     item: MenuItem;
 }
 
-export default function CustomizeAndAddToBasket({ item }: Props) {
+export default function CustomiseAndAddToBasket({ item }: Props) {
     const [selectedCustomisations, setSelectedCustomisations] = useState<CustomisationOption[]>([]);
   
     return (

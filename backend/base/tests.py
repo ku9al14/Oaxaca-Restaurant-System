@@ -1,7 +1,7 @@
 from rest_framework.test import APITestCase
 from rest_framework import status
 from django.contrib.auth import get_user_model
-from .models import MenuItem, Category, Order, OrderItem, Table
+from .models import MenuItem, Category, Order, OrderItem, Table, Ingredient, OrderItemModification
 
 User = get_user_model()
 
@@ -105,3 +105,70 @@ class RestaurantStaffTests(APITestCase):
         # Attempting to deliver a pending order (skipping confirmed/ready)
         response = self.client.post(f'/api/orders/{order.id}/deliver/')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+class CustomizationTests(APITestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Food")
+        # Base Burger: $10.00
+        self.burger = MenuItem.objects.create(
+            name="Burger", price=10.00, category=self.category, 
+            calories=500, stock_quantity=10
+        )
+        # Setup Ingredients
+        self.bacon = Ingredient.objects.create(name="Bacon", extra_price=2.00)
+        self.cheese = Ingredient.objects.create(name="Cheese", extra_price=1.00)
+        self.onion = Ingredient.objects.create(name="Onion", extra_price=0.00)
+        
+        # Link Onion as a base ingredient
+        self.burger.base_ingredients.add(self.onion)
+        
+        self.customer = User.objects.create_user(username='cust', password='pin', role='customer')
+
+    def test_complex_price_calculation(self):
+        """
+        Verify: Burger ($10) + Bacon ($2) + Cheese ($1) = $13.00
+        Quantity: 2 -> Total $26.00
+        """
+        self.client.force_authenticate(user=self.customer)
+        data = {
+            "location": "takeaway",
+            "items": [
+                {
+                    "menu_item_id": self.burger.id,
+                    "quantity": 2,
+                    "modifications": [
+                        {"ingredient": self.bacon.id, "action": "add"},
+                        {"ingredient": self.cheese.id, "action": "add"}
+                    ]
+                }
+            ]
+        }
+        response = self.client.post('/api/orders/', data, format='json')
+        if response.status_code != 201:
+            print(f"\n--- SERIALIZER ERROR LOG: {response.data} ---")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        
+        # Total should be 26.00
+        self.assertEqual(float(response.data['total_price']), 26.00)
+
+    def test_remove_ingredient_logic(self):
+        """Verify that removing an ingredient doesn't change the price (0.00 cost)"""
+        self.client.force_authenticate(user=self.customer)
+        data = {
+            "location": "takeaway",
+            "items": [
+                {
+                    "menu_item_id": self.burger.id,
+                    "quantity": 1,
+                    "modifications": [
+                        {"ingredient": self.onion.id, "action": "remove"}
+                    ]
+                }
+            ]
+        }
+        response = self.client.post('/api/orders/', data, format='json')
+        self.assertEqual(float(response.data['total_price']), 10.00)
+        
+        # Verify the modification record exists in DB
+        order_item = OrderItem.objects.get(order_id=response.data['id'])
+        self.assertTrue(order_item.modifications.filter(ingredient=self.onion, action='remove').exists())

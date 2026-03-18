@@ -126,6 +126,24 @@ class Order(models.Model):
         self.save()
 
 # item in an order
+
+class Ingredient(models.Model):
+    name=models.CharField(max_length=100)
+    #allow the customization to change the price(charge for bacon, don't change for removed onion)
+    def __str__(self):
+        return self.name
+
+class OrderItemModification(models.Model):
+    MOD_CHOICES=[("add","Add"),("remove","Remove")]
+
+    order_item=models.ForeignKey("OrderItem", related_name="modifications", on_delete=models.CASCADE)
+    ingredient=models.ForeignKey(Ingredient, on_delete=models.CASCADE)
+    action=models.CharField(max_length=10, choices=MOD_CHOICES)
+
+    def __str__(self):
+        return f"{self.action.capitalize()} {self.ingredient.name} on {self.order_item}"
+
+
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, related_name='order_items', on_delete=models.CASCADE)
     menu_item = models.ForeignKey(MenuItem, on_delete=models.CASCADE)

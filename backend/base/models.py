@@ -7,7 +7,7 @@ class Table(models.Model):
       ('available', 'Available'),
       ('taken', 'Taken'),
   ]
-  number = models.IntegerField(default=1)
+  number = models.IntegerField(default=0)
   status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
   waiter = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='tables', limit_choices_to={'role': 'foh'})
   size = models.IntegerField(default=4)
@@ -46,7 +46,9 @@ class Ingredient(models.Model):
 class MenuItem(models.Model):
     name = models.CharField(max_length=100)
     description = models.TextField()
-    price = models.DecimalField(max_digits=6, decimal_places=2)
+    stock_price = models.DecimalField(max_digits=6, decimal_places=2)
+    profit_margin = models.IntegerField(help_text="%", default=60)
+    retail_price = models.DecimalField(max_digits=6, decimal_places=2, blank=True, null=True)
 
     #link to category
     category = models.ForeignKey(Category, related_name='items', on_delete=models.CASCADE)
@@ -80,6 +82,13 @@ class MenuItem(models.Model):
 
     def __str__(self):
         return self.name
+    
+    def save(self, *args, **kwargs):
+        if self.profit_margin >60:
+            self.retail_price = ((self.profit_margin+100)/100)*float(self.stock_price)
+        else:
+            self.retail_price = 1.60*float(self.stock_price)
+        super().save(*args, **kwargs)
 
 # order model
 class Order(models.Model):
@@ -113,7 +122,8 @@ class Order(models.Model):
     total_price = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
 
     def __str__(self):
-        return f"Order {self.id} - Table {self.table_number}"
+        table_num = f"Table {self.table.number}" if self.table else "Takeaway"
+        return f"Order {self.id} - {table_num}"
     
     def mark_as_ready(self):
         self.status = 'ready'

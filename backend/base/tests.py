@@ -10,7 +10,7 @@ class RestaurantStaffTests(APITestCase):
         # Setup Roles
         self.category = Category.objects.create(name="Food")
         self.item = MenuItem.objects.create(
-            name="Burger", price=10.00, category=self.category, 
+            name="Burger", stock_price=10.00, profit_margin=80, category=self.category, 
             calories=500, stock_quantity=10
         )
         self.waiter = User.objects.create_user(username='waiter', password='pin', role='foh')

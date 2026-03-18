@@ -88,12 +88,17 @@ class ModificationSerializer(serializers.ModelSerializer):
 
     class Meta:
 <<<<<<< HEAD
+<<<<<<< HEAD
         model = OrderItemModification
         fields=['ingredient','action']
 =======
         model = OrderItemModification  
         fields = ['ingredient', 'action']
 >>>>>>> 0bb60fa (feat: implemented full customization logic and dynamic pricing with passing tests)
+=======
+        model = OrderItemModification  
+        fields = ['ingredient', 'action']
+>>>>>>> 72bd30290c588ea9b721be9ca2dcd10a66cc6369
 
 # Serializer for the 'OrderItem' model
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -104,8 +109,13 @@ class OrderItemSerializer(serializers.ModelSerializer):
     
     # Added these for easier frontend display
     item_name = serializers.ReadOnlyField(source='menu_item.name')
+<<<<<<< HEAD
     item_price = serializers.ReadOnlyField(source='menu_item.retail_price')
     modifications = ModificationSerializer(many=True, required=False)
+=======
+    item_price = serializers.ReadOnlyField(source='menu_item.price')
+    modifications=ModificationSerializer(many=True, required=False)
+>>>>>>> 72bd30290c588ea9b721be9ca2dcd10a66cc6369
 
     class Meta:
         model = OrderItem
@@ -177,10 +187,24 @@ class OrderSerializer(serializers.ModelSerializer):
             # 3. CREATE ORDER ITEM FIRST
             order_item = OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity)
 
+<<<<<<< HEAD
             # 4. TRACK DYNAMIC PRICE
             # Start with base price of the item
             current_item_unit_price = menu_item.retail_price
 
+=======
+            # 3. CREATE ORDER ITEM FIRST
+            order_item = OrderItem.objects.create(
+                order=order, 
+                menu_item=menu_item, 
+                quantity=quantity
+            )
+
+            # 4. TRACK DYNAMIC PRICE
+            # Start with base price of the item
+            current_item_unit_price = menu_item.price
+
+>>>>>>> 72bd30290c588ea9b721be9ca2dcd10a66cc6369
             # 5. PROCESS MODIFICATIONS
             for mod in mods_data:
                 OrderItemModification.objects.create(order_item=order_item, **mod)

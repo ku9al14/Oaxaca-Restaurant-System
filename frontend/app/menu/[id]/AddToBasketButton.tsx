@@ -11,7 +11,10 @@ interface AddToBasketButtonProps {
   customisations?: string[];
 }
 
-export function AddToBasketButton({ item }: AddToBasketButtonProps) {
+export function AddToBasketButton({ 
+  item,
+  customisations = [],
+}: AddToBasketButtonProps) {
   const { addItem, state, updateQuantity } = useBasket();
   const [added, setAdded] = useState(false);
 
@@ -20,13 +23,13 @@ export function AddToBasketButton({ item }: AddToBasketButtonProps) {
   const currentQuantity = basketItem?.quantity || 0;
 
   const handleAddClick = () => {
-    addItem(item);
+    addItem(item, customisations);
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
   };
 
   const handleIncrease = () => {
-    addItem(item);
+    addItem(item, customisations);
   };
 
   const handleDecrease = () => {
@@ -37,6 +40,11 @@ export function AddToBasketButton({ item }: AddToBasketButtonProps) {
 
   return (
     <div className="flex flex-col sm:flex-row gap-4">
+      {customisations.length > 0 && (
+        <div className="text-sm text-muted-foreground">
+          Customisations: {customisations.join(", ")}
+          </div>
+      )}
       {currentQuantity > 0 ? (
         <>
           {/* Quantity Controls */}

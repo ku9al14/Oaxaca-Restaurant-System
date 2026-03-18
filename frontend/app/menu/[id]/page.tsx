@@ -176,7 +176,7 @@ export default async function MenuItemPage({ params }: PageProps) {
               <div className="border-t border-border my-4" />
 
               {/* Customisation Options */}
-              <CustomizationOptions />
+              <CustomisationOptions />
 
               {/* Add to Basket Button */}
               <div className="mt-4">

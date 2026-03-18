@@ -6,9 +6,8 @@ import { ArrowLeft, Leaf, Wheat, AlertTriangle, Flame } from "lucide-react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/landing/footer";
 import { fetchMenuItem, fetchMenuItems } from "@/lib/api";
-import { AddToBasketButton } from "./AddToBasketButton";
 import { MenuItem } from "@/types/menu";
-import CustomisationOptions from "./CustomisationOptions";
+import CustomisAndAddToBasket from "./CustomiseAndAddToBasket"
 
 // Map categories to images
 const CATEGORY_IMAGES: Record<string, string> = {

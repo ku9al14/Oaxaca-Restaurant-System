@@ -39,6 +39,7 @@ export interface MenuItem {
 export interface BasketItem {
   menuItem: MenuItem;
   quantity: number;
+  customisations?: string[];
 }
 
 export interface BasketState {

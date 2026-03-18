@@ -14,7 +14,7 @@ export default function CustomiseAndAddToBasket({ item }: Props) {
   
     return (
       <>
-        <CustomizationOptions onChange={setSelectedCustomisations} />
+        <CustomisationOptions onChange={setSelectedCustomisations} />
         <div className="mt-4">
           <AddToBasketButton
             item={item}

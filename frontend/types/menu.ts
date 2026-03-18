@@ -48,7 +48,7 @@ export interface BasketState {
 }
 
 export type BasketAction =
-  | { type: 'ADD_ITEM'; payload: MenuItem }
+  | { type: 'ADD_ITEM'; payload: { item: MenuItem; customisations?: string[] } }
   | { type: 'REMOVE_ITEM'; payload: number } // item id
   | { type: 'UPDATE_QUANTITY'; payload: { id: number; quantity: number } }
   | { type: 'CLEAR_BASKET' }

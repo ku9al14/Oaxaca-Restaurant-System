@@ -13,8 +13,12 @@ const initialState: BasketState = {
 function basketReducer(state: BasketState, action: BasketAction): BasketState {
   switch (action.type) {
     case 'ADD_ITEM': {
+      const{ item, customisations = [] } = action.payload;
+      
       const existingIndex = state.items.findIndex(
-        item => item.menuItem.id === action.payload.id
+        basketItem =>
+          basketItem.menuItem.id === item.id &&
+          JSON.stringify(basketItem.customisations || []) === JSON.stringify(customisations)
       );
 
       if (existingIndex >= 0) {
@@ -28,7 +32,14 @@ function basketReducer(state: BasketState, action: BasketAction): BasketState {
 
       return {
         ...state,
-        items: [...state.items, { menuItem: action.payload, quantity: 1 }],
+        items: [
+          ...state.items, 
+          { 
+            menuItem: item,  
+            quantity: 1,
+            customisations,
+          }
+        ],
         isOpen: true,
       };
     }
@@ -76,7 +87,7 @@ function basketReducer(state: BasketState, action: BasketAction): BasketState {
 
 interface BasketContextValue {
   state: BasketState;
-  addItem: (item: MenuItem) => void;
+  addItem: (item: MenuItem, customisations?: string[]) => void;
   removeItem: (id: number) => void;
   updateQuantity: (id: number, quantity: number) => void;
   clearBasket: () => void;
@@ -101,7 +112,13 @@ export function BasketProvider({ children }: { children: ReactNode }) {
         if (Array.isArray(parsed.items)) {
           parsed.items.forEach((item: BasketItem) => {
             if (item.menuItem && item.quantity > 0) {
-              dispatch({ type: 'ADD_ITEM', payload: item.menuItem });
+              dispatch({ 
+                type: 'ADD_ITEM', 
+                payload: {
+                item: item.menuItem, 
+                customisations: item.customisations || [],
+                }
+              });
               if (item.quantity > 1) {
                 dispatch({
                   type: 'UPDATE_QUANTITY',
@@ -126,8 +143,8 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   }, [state.items]);
 
   // Memoized actions
-  const addItem = useCallback((item: MenuItem) => {
-    dispatch({ type: 'ADD_ITEM', payload: item });
+  const addItem = useCallback((item: MenuItem, customisations: string[] = []) => {
+    dispatch({ type: 'ADD_ITEM', payload: { item, customisations } });
   }, []);
 
   const removeItem = useCallback((id: number) => {

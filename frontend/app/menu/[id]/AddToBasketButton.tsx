@@ -8,6 +8,7 @@ import { MenuItem } from "@/types/menu";
 
 interface AddToBasketButtonProps {
   item: MenuItem;
+  customisations?: string[];
 }
 
 export function AddToBasketButton({ item }: AddToBasketButtonProps) {

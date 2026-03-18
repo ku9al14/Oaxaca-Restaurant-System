@@ -8,7 +8,7 @@ import { Footer } from "@/components/landing/footer";
 import { fetchMenuItem, fetchMenuItems } from "@/lib/api";
 import { AddToBasketButton } from "./AddToBasketButton";
 import { MenuItem } from "@/types/menu";
-import CustomizationOptions from "./CustomizationOptions";
+import CustomisationOptions from "./CustomisationOptions";
 
 // Map categories to images
 const CATEGORY_IMAGES: Record<string, string> = {

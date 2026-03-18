@@ -43,7 +43,7 @@ class MenuItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = MenuItem
         fields = [
-            'id', 'name', 'description', 'price',
+            'id', 'name', 'description', 'stock_price', 'profit_margin', 'retail_price',
             'category', 'category_details',
             'image', 'calories', 'is_vegetarian', 'is_vegan', 'is_gluten_free',
             'allergens', 'allergen_details',
@@ -90,7 +90,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
     
     # Added these for easier frontend display
     item_name = serializers.ReadOnlyField(source='menu_item.name')
-    item_price = serializers.ReadOnlyField(source='menu_item.price')
+    item_price = serializers.ReadOnlyField(source='menu_item.retail_price')
 
     class Meta:
         model = OrderItem
@@ -156,7 +156,7 @@ class OrderSerializer(serializers.ModelSerializer):
                 })
 
             OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity)
-            total_price += menu_item.price * quantity
+            total_price += menu_item.retail_price * quantity
 
             # Decrement stock
             menu_item.stock_quantity -= quantity

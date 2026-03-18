@@ -8,6 +8,7 @@ import { Footer } from "@/components/landing/footer";
 import { fetchMenuItem, fetchMenuItems } from "@/lib/api";
 import { AddToBasketButton } from "./AddToBasketButton";
 import { MenuItem } from "@/types/menu";
+import CustomizationOptions from "./CustomizationOptions";
 
 // Map categories to images
 const CATEGORY_IMAGES: Record<string, string> = {
@@ -173,6 +174,9 @@ export default async function MenuItemPage({ params }: PageProps) {
 
               {/* Divider */}
               <div className="border-t border-border my-4" />
+
+              {/* Customisation Options */}
+              <CustomizationOptions />
 
               {/* Add to Basket Button */}
               <div className="mt-4">

@@ -132,13 +132,29 @@ class MenuItemViewSet(viewsets.ModelViewSet):
          return Response(status=status.HTTP_403_FORBIDDEN)
       menu_item = self.get_object()
       if 'stock_price' in request.data:
-        new_price = request.data['stock_price']
-        if new_price>0:
-          menu_item.stock_price = new_price
+        new_stock_price = request.data['stock_price']
+        if new_stock_price>0:
+          menu_item.stock_price = new_stock_price
         else:
            return Response({'detail': 'Stock price must be >0.'}, status=status.HTTP_400_BAD_REQUEST)
       else:
          return Response({'detail':'Must provide "stock_price" to update.'}, status=status.HTTP_400_BAD_REQUEST)
+      menu_item.save()
+      return Response(self.get_serializer(menu_item).data)
+    
+    @action(detail=True, methods=['patch'], url_path='update-profit-margin')
+    def update_profit_margin(self, request, pk=None):
+      if request.user.role not in ['admin', 'manager']:
+        return Response(status=status.HTTP_403_FORBIDDEN)
+      menu_item = self.get_object()
+      if 'profit_margin' in request.data:
+        new_profit_margin = request.data['profit_margin']
+        if new_profit_margin >=60:
+          menu_item.profit_margin = new_profit_margin
+        else:
+          return Response({'detail':'Profit margin must be bigger than or equal to 60%'}, status=status.HTTP_400_BAD_REQUEST)
+      else:
+        return Response({'detail':'Must provide "profit_margin" to update.'}, status=status.HTTP_400_BAD_REQUEST)
       menu_item.save()
       return Response(self.get_serializer(menu_item).data)
 

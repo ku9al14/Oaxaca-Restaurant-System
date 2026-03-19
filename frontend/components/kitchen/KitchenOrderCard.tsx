@@ -116,13 +116,20 @@ export function KitchenOrderCard({ order, onOrderUpdate }: KitchenOrderCardProps
       <div className="border-t pt-3 space-y-2 bg-background rounded-lg p-3">
         <p className="text-sm font-medium">Order Items:</p>
         {order.items.map((item) => (
-          <div key={item.id} className="flex justify-between text-sm">
-            <span className="font-medium">{item.quantity} × {item.menu_item.name}</span>
-            {item.menu_item.allergen_details && item.menu_item.allergen_details.length > 0 && (
-              <span className="text-xs text-orange-600 flex items-center gap-1">
-                <AlertTriangle className="h-3 w-3" />
-                {item.menu_item.allergen_details.map(a => a.name).join(", ")}
-              </span>
+          <div key={item.id} className="space-y-0.5">
+            <div className="flex justify-between text-sm">
+              <span className="font-medium">{item.quantity} × {item.menu_item.name}</span>
+              {item.menu_item.allergen_details && item.menu_item.allergen_details.length > 0 && (
+                <span className="text-xs text-orange-600 flex items-center gap-1">
+                  <AlertTriangle className="h-3 w-3" />
+                  {item.menu_item.allergen_details.map(a => a.name).join(", ")}
+                </span>
+              )}
+            </div>
+            {item.customisations && (
+              <p className="text-xs text-purple-700 bg-purple-50 rounded px-2 py-0.5 inline-block">
+                {item.customisations}
+              </p>
             )}
           </div>
         ))}

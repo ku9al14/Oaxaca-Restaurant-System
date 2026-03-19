@@ -276,6 +276,10 @@ class OrderViewSet(viewsets.ModelViewSet):
             return Response({'detail': 'Only pending orders can be confirmed.'}, status=status.HTTP_400_BAD_REQUEST)
         
         order.status = 'preparing'
+        order.confirmed_by_staff = True
+        # Track which waiter served this order (for employee sales reporting)
+        if order.table and order.table.waiter:
+            order.served_by = order.table.waiter
         order.save()
         return Response(self.get_serializer(order).data)
 
@@ -493,7 +497,7 @@ class TableViewSet(viewsets.ModelViewSet):
    serializer_class = TableSerializer
 
    def get_permissions(self):
-      if self.action in ['list', 'retrieve', 'request_assistance', 'clear_assistance']:
+      if self.action in ['list', 'retrieve', 'request_assistance', 'clear_assistance', 'unpaid_tables']:
          return [IsAuthenticated()]
       if self.action in ['public_suggestions', 'public_clear_suggestion', 'get_public_table_id', 'accept_suggestion']:
          return [AllowAny()]
@@ -583,7 +587,7 @@ class TableViewSet(viewsets.ModelViewSet):
                continue
            if menu_item.stock_quantity > 0:
                OrderItem.objects.create(order=active_order, menu_item=menu_item, quantity=1)
-               added_price += menu_item.price
+               added_price += menu_item.retail_price
                menu_item.stock_quantity -= 1
                menu_item.save()
 
@@ -593,3 +597,67 @@ class TableViewSet(viewsets.ModelViewSet):
        table.save()
 
        return Response({'message': 'Items added to your order'})
+
+   @action(detail=False, methods=['get'], url_path='unpaid')
+   def unpaid_tables(self, request):
+       """Returns tables that have unpaid eat-in orders (W3: prevent dine-and-dash)."""
+       if request.user.role not in ['admin', 'manager', 'foh']:
+           return Response(status=status.HTTP_403_FORBIDDEN)
+
+       tables_with_unpaid = []
+       tables = Table.objects.filter(status='taken')
+       for table in tables:
+           unpaid_orders = Order.objects.filter(table=table, has_paid=False, location='eatin').exclude(status='pending')
+           if unpaid_orders.exists():
+               total_owed = sum(o.total_price for o in unpaid_orders)
+               oldest_order = unpaid_orders.order_by('created_at').first()
+               tables_with_unpaid.append({
+                   'id': table.id,
+                   'number': table.number,
+                   'waiter_name': table.waiter.username if table.waiter else None,
+                   'unpaid_order_count': unpaid_orders.count(),
+                   'total_owed': float(total_owed),
+                   'oldest_order_time': oldest_order.created_at.isoformat() if oldest_order else None,
+               })
+
+       return Response(tables_with_unpaid)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def employee_sales(request):
+    """M4: Returns employee data with sales metrics for managers."""
+    if request.user.role not in ['admin', 'manager']:
+        return Response(status=status.HTTP_403_FORBIDDEN)
+
+    from django.db.models import Count, Sum, Avg
+
+    # Get all staff users
+    staff_users = User.objects.filter(role__in=['foh', 'boh', 'manager'])
+
+    employees = []
+    for user in staff_users:
+        # Orders served (tracked via served_by field)
+        served_orders = Order.objects.filter(served_by=user, has_paid=True)
+        order_count = served_orders.count()
+        total_sales = sum(o.total_price for o in served_orders) if order_count > 0 else 0
+        avg_order_value = float(total_sales) / order_count if order_count > 0 else 0
+
+        # Tables currently assigned
+        assigned_tables = Table.objects.filter(waiter=user).count() if user.role == 'foh' else 0
+
+        employees.append({
+            'id': user.id,
+            'username': user.username,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'role': user.role,
+            'is_active': user.is_active,
+            'date_joined': user.date_joined.isoformat(),
+            'orders_served': order_count,
+            'total_sales': float(total_sales),
+            'avg_order_value': round(avg_order_value, 2),
+            'assigned_tables': assigned_tables,
+        })
+
+    return Response(employees)

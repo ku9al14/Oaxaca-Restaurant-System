@@ -1,6 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import CategoryViewSet, AllergenViewSet, MenuItemViewSet, OrderViewSet, UserViewSet, login, forgot_password, reset_password, TableViewSet, manager_dashboard
+from .views import CategoryViewSet, AllergenViewSet, MenuItemViewSet, OrderViewSet, UserViewSet, login, forgot_password, reset_password, TableViewSet, manager_dashboard, employee_sales
 
 # Create the router and register our viewsets
 router = DefaultRouter()
@@ -18,4 +18,5 @@ urlpatterns = [
     path('forgot-password/', forgot_password, name='forgot_password'),
     path('reset-password/', reset_password, name='reset_password'),
     path('manager/dashboard/', manager_dashboard, name='manager-dashboard'),
+    path('manager/employees/', employee_sales, name='employee-sales'),
 ]

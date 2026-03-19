@@ -3,6 +3,11 @@ import { Table } from '@/types/table';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api';
 
+// Map retail_price from backend to price used by frontend
+function mapMenuItem(item: any): MenuItem {
+  return { ...item, price: item.retail_price ?? item.price };
+}
+
 export async function fetchMenuItems(): Promise<MenuItem[]> {
   const response = await fetch(`${API_BASE_URL}/menu-items/`, {
     next: { revalidate: 60 }, // Cache for 60 seconds
@@ -12,7 +17,8 @@ export async function fetchMenuItems(): Promise<MenuItem[]> {
     throw new Error('Failed to fetch menu items');
   }
 
-  return response.json();
+  const data = await response.json();
+  return data.map(mapMenuItem);
 }
 
 export async function fetchMenuItem(id: number): Promise<MenuItem> {
@@ -24,7 +30,8 @@ export async function fetchMenuItem(id: number): Promise<MenuItem> {
     throw new Error('Failed to fetch menu item');
   }
 
-  return response.json();
+  const data = await response.json();
+  return mapMenuItem(data);
 }
 
 export async function fetchCategories(): Promise<Category[]> {
@@ -157,7 +164,8 @@ export async function placeOrder(items: BasketItem[], location: 'eatin' | 'takea
 
   const orderItems = items.map(item => ({
     menu_item_id: item.menuItem.id,
-    quantity: item.quantity
+    quantity: item.quantity,
+    customisations: item.customisations?.join(', ') || ''
   }));
 
   const payload: any = {
@@ -491,6 +499,57 @@ export async function acceptPublicSuggestions(tableId: number, itemIds: number[]
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.error || 'Failed to add items to your order');
+  }
+
+  return response.json();
+}
+
+// Fetch manager dashboard data
+export async function fetchManagerDashboard(): Promise<any> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/manager/dashboard/`, {
+    headers: { 'Authorization': `Token ${token}` }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to fetch dashboard data');
+  }
+
+  return response.json();
+}
+
+// Fetch employee sales data
+export async function fetchEmployeeData(): Promise<any[]> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/manager/employees/`, {
+    headers: { 'Authorization': `Token ${token}` }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to fetch employee data');
+  }
+
+  return response.json();
+}
+
+// Fetch tables with unpaid orders
+export async function fetchUnpaidTables(): Promise<any[]> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/tables/unpaid/`, {
+    headers: { 'Authorization': `Token ${token}` }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to fetch unpaid tables');
   }
 
   return response.json();

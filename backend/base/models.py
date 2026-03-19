@@ -102,6 +102,7 @@ class Order(models.Model):
     
     table = models.ForeignKey('Table', on_delete=models.CASCADE, null=True, blank=True, related_name='orders')
     user = models.ForeignKey('User', on_delete=models.CASCADE, null=True, blank=True, related_name='orders')
+    served_by = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='served_orders')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     location = models.CharField(max_length=20, choices=LOCATION_CHOICES, default='takeaway')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -131,6 +132,7 @@ class OrderItem(models.Model):
     order = models.ForeignKey(Order, related_name='order_items', on_delete=models.CASCADE)
     menu_item = models.ForeignKey(MenuItem, on_delete=models.CASCADE)
     quantity = models.IntegerField(default=1)
+    customisations = models.TextField(blank=True, default='')
 
     def __str__(self):
         return f"{self.quantity} x {self.menu_item.name} in Order {self.order.id}"

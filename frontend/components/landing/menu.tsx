@@ -50,8 +50,10 @@ export function Menu() {
         const response = await fetch('http://127.0.0.1:8000/api/menu-items/')
         if (response.ok) {
           const data = await response.json()
+          // Map retail_price to price for frontend compatibility
+          const mapped = data.map((item: any) => ({ ...item, price: item.retail_price ?? item.price }))
           // Take first 4 items for the landing page preview
-          setMenuItems(data.slice(0, 4))
+          setMenuItems(mapped.slice(0, 4))
         }
       } catch (error) {
         console.error('Failed to fetch menu items:', error)

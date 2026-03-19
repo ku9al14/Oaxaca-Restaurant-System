@@ -94,7 +94,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OrderItem
-        fields = ['id', 'menu_item_id', 'menu_item', 'item_name', 'item_price', 'quantity']
+        fields = ['id', 'menu_item_id', 'menu_item', 'item_name', 'item_price', 'quantity', 'customisations']
 
 # Serializer for the 'Order' model
 class OrderSerializer(serializers.ModelSerializer):
@@ -106,10 +106,12 @@ class OrderSerializer(serializers.ModelSerializer):
     confirmed_by_staff = serializers.BooleanField(read_only=True)
 
     table_details = TableSerializer(source='table', read_only=True)
+    prep_time = serializers.SerializerMethodField()
+    served_by_name = serializers.ReadOnlyField(source='served_by.username')
 
     class Meta:
         model = Order
-        fields = ['id', 'table', 'table_details', 'status', 'location', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'has_paid', 'items', 'total_price', 'user', 'username']
+        fields = ['id', 'table', 'table_details', 'status', 'location', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'has_paid', 'items', 'total_price', 'user', 'username', 'prep_time', 'served_by', 'served_by_name']
         read_only_fields = ['total_price', 'user', 'created_at', 'ready_at', 'delivered_at']
 
     def get_prep_time(self, obj):
@@ -155,7 +157,8 @@ class OrderSerializer(serializers.ModelSerializer):
                     'items': f'"{menu_item.name}" has insufficient stock. Only {menu_item.stock_quantity} available.'
                 })
 
-            OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity)
+            customisations = item_data.get('customisations', '')
+            OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity, customisations=customisations)
             total_price += menu_item.retail_price * quantity
 
             # Decrement stock

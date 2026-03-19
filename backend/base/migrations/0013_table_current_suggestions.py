@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('base', '0012_merge_20260304_2256'),
+        ('base', '0002_alter_menuitem_retail_price_alter_table_number'),
     ]
 
     operations = [

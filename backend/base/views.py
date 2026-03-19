@@ -495,6 +495,8 @@ class TableViewSet(viewsets.ModelViewSet):
    def get_permissions(self):
       if self.action in ['list', 'retrieve', 'request_assistance', 'clear_assistance']:
          return [IsAuthenticated()]
+      if self.action in ['public_suggestions', 'public_clear_suggestion', 'get_public_table_id', 'accept_suggestion']:
+         return [AllowAny()]
       return [IsStaffOrReadOnly()]
    
    @action(detail=True, methods=['post'], url_path='assign-waiter')
@@ -530,3 +532,64 @@ class TableViewSet(viewsets.ModelViewSet):
        table.needs_assistance = False
        table.save()
        return Response(self.get_serializer(table).data)
+
+   @action(detail=True, methods=['post'], url_path='push-suggestion', permission_classes=[IsAuthenticated])
+   def push_suggestion(self, request, pk=None):
+       if request.user.role not in ['admin', 'manager', 'foh']:
+           return Response(status=status.HTTP_403_FORBIDDEN)
+       table = self.get_object()
+       suggestions = request.data.get('suggestions', '')
+       table.current_suggestions = suggestions
+       table.save()
+       return Response(self.get_serializer(table).data)
+
+   @action(detail=True, methods=['get'], url_path='public-suggestions', permission_classes=[AllowAny], authentication_classes=[])
+   def public_suggestions(self, request, pk=None):
+       table = self.get_object()
+       return Response({'id': table.id, 'current_suggestions': table.current_suggestions})
+
+   @action(detail=True, methods=['get'], url_path='public-clear-suggestion', permission_classes=[AllowAny], authentication_classes=[])
+   def public_clear_suggestion(self, request, pk=None):
+       table = self.get_object()
+       table.current_suggestions = ''
+       table.save()
+       return Response({'status': 'cleared'})
+
+   @action(detail=False, methods=['get'], url_path='public-table-id/(?P<number>[^/.]+)', permission_classes=[AllowAny], authentication_classes=[])
+   def get_public_table_id(self, request, number=None):
+       try:
+           table = Table.objects.get(number=number)
+           return Response({'id': table.id})
+       except Table.DoesNotExist:
+           return Response({'error': 'Table not found'}, status=status.HTTP_404_NOT_FOUND)
+
+   @action(detail=True, methods=['post'], url_path='accept-suggestion', permission_classes=[AllowAny], authentication_classes=[])
+   def accept_suggestion(self, request, pk=None):
+       table = self.get_object()
+       item_ids = request.data.get('item_ids', [])
+
+       if not item_ids:
+           return Response({'error': 'No items provided'}, status=status.HTTP_400_BAD_REQUEST)
+
+       active_order = Order.objects.filter(table=table, has_paid=False).first()
+       if not active_order:
+           return Response({'error': 'No active order found for this table'}, status=status.HTTP_400_BAD_REQUEST)
+
+       added_price = 0
+       for item_id in item_ids:
+           try:
+               menu_item = MenuItem.objects.get(id=item_id)
+           except MenuItem.DoesNotExist:
+               continue
+           if menu_item.stock_quantity > 0:
+               OrderItem.objects.create(order=active_order, menu_item=menu_item, quantity=1)
+               added_price += menu_item.price
+               menu_item.stock_quantity -= 1
+               menu_item.save()
+
+       active_order.total_price += added_price
+       active_order.save()
+       table.current_suggestions = ''
+       table.save()
+
+       return Response({'message': 'Items added to your order'})

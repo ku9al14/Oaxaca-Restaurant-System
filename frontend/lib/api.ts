@@ -115,6 +115,32 @@ export async function fetchTables(): Promise<Table[]> {
   return response.json();
 }
 
+export async function fetchPublicSuggestions(tableId: number): Promise<{ id: number, current_suggestions: string }> {
+  // Unauthenticated lightweight polling endpoint
+  const response = await fetch(`${API_BASE_URL}/tables/${tableId}/public-suggestions/`, {
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch public suggestions');
+  }
+
+  return response.json();
+}
+
+export async function getPublicTableId(tableNumber: number): Promise<number | null> {
+  const response = await fetch(`${API_BASE_URL}/tables/public-table-id/${tableNumber}/`, {
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const data = await response.json();
+  return data.id;
+}
+
 export async function placeOrder(items: BasketItem[], location: 'eatin' | 'takeaway', table_number?: number): Promise<{ id: number }> {
   const token = localStorage.getItem('auth_token');
 
@@ -427,6 +453,44 @@ export async function clearAssistance(tableId: number): Promise<import('@/types/
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.detail || 'Failed to clear assistance');
+  }
+
+  return response.json();
+}
+
+// Push waiter suggestions to a table
+export async function pushSuggestion(tableId: number, suggestions: string): Promise<import('@/types/table').Table> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/tables/${tableId}/push-suggestion/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    },
+    body: JSON.stringify({ suggestions })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to push suggestion');
+  }
+
+  return response.json();
+}
+
+export async function acceptPublicSuggestions(tableId: number, itemIds: number[]): Promise<{ message: string }> {
+  const response = await fetch(`${API_BASE_URL}/tables/${tableId}/accept-suggestion/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ item_ids: itemIds }),
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Failed to add items to your order');
   }
 
   return response.json();

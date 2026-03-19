@@ -59,6 +59,9 @@ export function BasketDrawer() {
 
       setIsSubmitting(true);
       const order = await placeOrder(state.items, location, selectedTableId);
+      if (location === 'eatin' && selectedTableId) {
+        localStorage.setItem('grupo34_table_number', selectedTableId.toString());
+      }
       clearBasket();
       setShowTableMap(false);
       closeDrawer();

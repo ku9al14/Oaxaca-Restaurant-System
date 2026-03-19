@@ -1,5 +1,6 @@
 export type TableStatus = 'available' | 'taken';
 
+
 export interface Table {
     id: number;
     number: number;

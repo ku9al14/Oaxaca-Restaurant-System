@@ -62,7 +62,9 @@ export default function MenuPage() {
           throw new Error('Failed to load menu items');
         }
         const data = await response.json();
-        setMenuItems(data);
+        // Map retail_price to price for frontend compatibility
+        const mapped = data.map((item: any) => ({ ...item, price: item.retail_price ?? item.price }));
+        setMenuItems(mapped);
       } catch (err) {
         console.error('Error loading menu items:', err);
         setError('Failed to load menu items. Please try again.');

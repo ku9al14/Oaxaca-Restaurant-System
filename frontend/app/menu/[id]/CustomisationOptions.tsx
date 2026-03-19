@@ -1,33 +1,41 @@
 "use client";
 
 import { useState } from "react";
-
-export type CustomisationOption =
-  | "No onions"
-  | "Extra cheese"
-  | "Extra sauce";
+import { Ingredient, Modification } from "@/types/menu";
+import { Plus, Minus } from "lucide-react";
 
 interface Props {
-  onChange?: (selected: CustomisationOption[]) => void;
+  ingredients: Ingredient[];
+  onChange?: (modifications: Modification[], labels: string[]) => void;
 }
 
-const OPTIONS: CustomisationOption[] = [
-  "No onions",
-  "Extra cheese",
-  "Extra sauce",
-];
+export default function CustomisationOptions({ ingredients, onChange }: Props) {
+  // Track state per ingredient: 'none' | 'add' | 'remove'
+  const [selections, setSelections] = useState<Record<number, 'add' | 'remove' | 'none'>>({});
 
-export default function CustomizationOptions({ onChange }: Props) {
-  const [selected, setSelected] = useState<CustomisationOption[]>([]);
+  const toggle = (ingredient: Ingredient, action: 'add' | 'remove') => {
+    const current = selections[ingredient.id] || 'none';
+    const next: 'add' | 'remove' | 'none' = current === action ? 'none' : action;
 
-  const toggleOption = (option: CustomisationOption) => {
-    const next = selected.includes(option)
-      ? selected.filter((item) => item !== option)
-      : [...selected, option];
+    const newSelections: Record<number, 'add' | 'remove' | 'none'> = { ...selections, [ingredient.id]: next };
+    setSelections(newSelections);
 
-    setSelected(next);
-    onChange?.(next);
+    // Build modifications and labels from current state
+    const modifications: Modification[] = [];
+    const labels: string[] = [];
+    for (const ing of ingredients) {
+      const sel = newSelections[ing.id] || 'none';
+      if (sel !== 'none') {
+        modifications.push({ ingredient: ing.id, action: sel });
+        labels.push(sel === 'add' ? `Add ${ing.name}` : `No ${ing.name}`);
+      }
+    }
+    onChange?.(modifications, labels);
   };
+
+  if (!ingredients || ingredients.length === 0) {
+    return null;
+  }
 
   return (
     <div className="mb-8">
@@ -36,20 +44,52 @@ export default function CustomizationOptions({ onChange }: Props) {
       </h2>
 
       <div className="flex flex-col gap-3">
-        {OPTIONS.map((option) => (
-          <label
-            key={option}
-            className="flex items-center gap-3 rounded-lg border border-border p-3 cursor-pointer hover:bg-muted/50 transition-colors"
-          >
-            <input
-              type="checkbox"
-              checked={selected.includes(option)}
-              onChange={() => toggleOption(option)}
-              className="w-4 h-4 accent-primary"
-            />
-            <span className="font-sans text-sm text-foreground">{option}</span>
-          </label>
-        ))}
+        {ingredients.map((ingredient) => {
+          const current = selections[ingredient.id] || 'none';
+          const extraPrice = parseFloat(ingredient.extra_price);
+
+          return (
+            <div
+              key={ingredient.id}
+              className="flex items-center justify-between rounded-lg border border-border p-3"
+            >
+              <span className="font-sans text-sm text-foreground">
+                {ingredient.name}
+                {extraPrice > 0 && (
+                  <span className="text-muted-foreground ml-1">(+£{extraPrice.toFixed(2)})</span>
+                )}
+              </span>
+
+              <div className="flex gap-2">
+                {/* Remove button */}
+                <button
+                  onClick={() => toggle(ingredient, 'remove')}
+                  className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    current === 'remove'
+                      ? 'bg-red-100 text-red-700 border border-red-300'
+                      : 'bg-muted text-muted-foreground hover:bg-red-50 hover:text-red-600'
+                  }`}
+                >
+                  <Minus className="h-3 w-3" />
+                  Remove
+                </button>
+
+                {/* Add button */}
+                <button
+                  onClick={() => toggle(ingredient, 'add')}
+                  className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    current === 'add'
+                      ? 'bg-green-100 text-green-700 border border-green-300'
+                      : 'bg-muted text-muted-foreground hover:bg-green-50 hover:text-green-600'
+                  }`}
+                >
+                  <Plus className="h-3 w-3" />
+                  Add{extraPrice > 0 && ` +£${extraPrice.toFixed(2)}`}
+                </button>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

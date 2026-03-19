@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Order } from '@/types/order';
 import { requestAssistance, payOrder } from '@/lib/api';
 import { toast } from 'sonner';
@@ -62,11 +62,26 @@ export function CustomerOrderCard({ order, onOrderUpdate }: CustomerOrderCardPro
         order.table_details?.needs_assistance ?? false
     );
 
+    const [elapsedMinutes, setElapsedMinutes] = useState(0);
+
     const isEatIn = order.location === 'eatin';
     const isActive = !order.has_paid && order.status !== 'delivered';
     const isActiveEatIn = isEatIn && (isActive || !order.has_paid);
     const statusConfig = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
     const canPay = order.status === 'delivered' || order.status === 'ready';
+    const isPreparing = order.status === 'preparing';
+
+    // Live elapsed time for orders being prepared
+    useEffect(() => {
+        if (!isPreparing) return;
+        const update = () => {
+            const seconds = Math.floor((Date.now() - new Date(order.created_at).getTime()) / 1000);
+            setElapsedMinutes(Math.floor(seconds / 60));
+        };
+        update();
+        const interval = setInterval(update, 30000);
+        return () => clearInterval(interval);
+    }, [isPreparing, order.created_at]);
 
     const handleAlertWaiter = async () => {
         if (!order.table_details?.id) return;
@@ -151,6 +166,25 @@ export function CustomerOrderCard({ order, onOrderUpdate }: CustomerOrderCardPro
                                 {new Date(order.created_at).toLocaleString()}
                             </span>
                         </div>
+
+                        {/* Wait time indicator for preparing orders */}
+                        {isPreparing && (
+                            <div className="flex items-center gap-1.5 mt-1.5">
+                                <Clock className="h-3.5 w-3.5 text-blue-600 animate-pulse" />
+                                <span className="text-sm text-blue-700 font-medium">
+                                    {elapsedMinutes < 25
+                                        ? `~${25 - elapsedMinutes} min remaining (est.)`
+                                        : 'Almost ready!'}
+                                </span>
+                            </div>
+                        )}
+
+                        {/* Prep time for completed orders */}
+                        {order.prep_time && order.status !== 'preparing' && (
+                            <p className="text-xs text-muted-foreground mt-1">
+                                Prepared in {order.prep_time} min
+                            </p>
+                        )}
 
                         {/* Summary */}
                         <p className="text-sm text-muted-foreground mt-1">
@@ -247,14 +281,19 @@ export function CustomerOrderCard({ order, onOrderUpdate }: CustomerOrderCardPro
                         </p>
                         <div className="space-y-2">
                             {order.items.map((item, idx) => (
-                                <div key={idx} className="flex justify-between items-center text-sm py-1">
-                                    <span className="text-foreground">
-                                        <span className="font-medium text-primary">{item.quantity}x</span>{' '}
-                                        {item.menu_item?.name || 'Unknown Item'}
-                                    </span>
-                                    <span className="font-medium text-foreground">
-                                        £{(parseFloat(item.menu_item?.price || '0') * item.quantity).toFixed(2)}
-                                    </span>
+                                <div key={idx} className="py-1">
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-foreground">
+                                            <span className="font-medium text-primary">{item.quantity}x</span>{' '}
+                                            {item.menu_item?.name || 'Unknown Item'}
+                                        </span>
+                                        <span className="font-medium text-foreground">
+                                            £{(parseFloat(item.menu_item?.price || '0') * item.quantity).toFixed(2)}
+                                        </span>
+                                    </div>
+                                    {item.customisations && (
+                                        <p className="text-xs text-purple-600 mt-0.5 ml-6">{item.customisations}</p>
+                                    )}
                                 </div>
                             ))}
                             <div className="flex justify-between items-center pt-2 border-t border-dashed border-border/50">

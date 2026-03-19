@@ -25,6 +25,12 @@ class AllergenSerializer(serializers.ModelSerializer):
         model = Allergen
         fields = ['id', 'name']
 
+# Serializer for the 'Ingredient' model
+class IngredientSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Ingredient
+        fields = ['id', 'name', 'extra_price']
+
 # Serializer for the 'MenuItem' model
 class MenuItemSerializer(serializers.ModelSerializer):
     # Make category writable in the API Without this the browsable API
@@ -35,6 +41,7 @@ class MenuItemSerializer(serializers.ModelSerializer):
     category_details = CategorySerializer(source='category', read_only=True)
     allergen_details = AllergenSerializer(source='allergens', many=True, read_only=True)
     allergens = serializers.PrimaryKeyRelatedField(queryset=Allergen.objects.all(), many=True, write_only=True, required=False)
+    ingredient_details = IngredientSerializer(source='base_ingredients', many=True, read_only=True)
 
     # Computed property fields
     available = serializers.SerializerMethodField()
@@ -47,7 +54,8 @@ class MenuItemSerializer(serializers.ModelSerializer):
             'category', 'category_details',
             'image', 'calories', 'is_vegetarian', 'is_vegan', 'is_gluten_free',
             'allergens', 'allergen_details',
-            'available', 'stock_quantity', 'low_stock_threshold', 'is_low_stock'
+            'available', 'stock_quantity', 'low_stock_threshold', 'is_low_stock',
+            'ingredient_details'
         ]
 
     def get_available(self, obj):
@@ -104,8 +112,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OrderItem
-        fields = ['id', 'menu_item_id', 'menu_item', 'item_name', 'item_price', 'quantity', 'modifications']
-
+        fields = ['id', 'menu_item_id', 'menu_item', 'item_name', 'item_price', 'quantity', 'customisations', 'modifications']
 
 # Serializer for the 'Order' model
 class OrderSerializer(serializers.ModelSerializer):
@@ -117,10 +124,12 @@ class OrderSerializer(serializers.ModelSerializer):
     confirmed_by_staff = serializers.BooleanField(read_only=True)
 
     table_details = TableSerializer(source='table', read_only=True)
+    prep_time = serializers.SerializerMethodField()
+    served_by_name = serializers.ReadOnlyField(source='served_by.username')
 
     class Meta:
         model = Order
-        fields = ['id', 'table', 'table_details', 'status', 'location', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'has_paid', 'items', 'total_price', 'user', 'username']
+        fields = ['id', 'table', 'table_details', 'status', 'location', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'has_paid', 'items', 'total_price', 'user', 'username', 'prep_time', 'served_by', 'served_by_name']
         read_only_fields = ['total_price', 'user', 'created_at', 'ready_at', 'delivered_at']
 
     def get_prep_time(self, obj):
@@ -168,19 +177,22 @@ class OrderSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     'items': f'"{menu_item.name}" has insufficient stock.'
                 })
-            # 3. CREATE ORDER ITEM FIRST
-            order_item = OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity)
+            # 3. CREATE ORDER ITEM (single creation with customisations)
+            customisations = item_data.get('customisations', '')
+            order_item = OrderItem.objects.create(
+                order=order, menu_item=menu_item,
+                quantity=quantity, customisations=customisations
+            )
 
-            # 4. TRACK DYNAMIC PRICE
-            # Start with base price of the item
-            current_item_unit_price = menu_item.retail_price
+            # 4. TRACK DYNAMIC PRICE (start from base retail price)
+            current_item_unit_price = float(menu_item.retail_price)
 
             # 5. PROCESS MODIFICATIONS
             for mod in mods_data:
                 OrderItemModification.objects.create(order_item=order_item, **mod)
                 # Only add to price if action is 'add'
                 if mod['action'] == 'add':
-                    current_item_unit_price += mod['ingredient'].extra_price
+                    current_item_unit_price += float(mod['ingredient'].extra_price)
 
             # 6. CALCULATE TOTALS
             total_price += current_item_unit_price * quantity

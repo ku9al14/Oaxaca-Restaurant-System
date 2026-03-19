@@ -168,7 +168,6 @@ class OrderSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     'items': f'"{menu_item.name}" has insufficient stock.'
                 })
-            
             # 3. CREATE ORDER ITEM FIRST
             order_item = OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity)
 

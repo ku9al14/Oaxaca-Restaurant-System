@@ -111,7 +111,7 @@ class CustomizationTests(APITestCase):
         self.category = Category.objects.create(name="Food")
         # Base Burger: $10.00
         self.burger = MenuItem.objects.create(
-            name="Burger", price=10.00, category=self.category, 
+            name="Burger", stock_price=10.00, profit_margin=60, category=self.category, 
             calories=500, stock_quantity=10
         )
         # Setup Ingredients
@@ -149,7 +149,7 @@ class CustomizationTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         
         # Total should be 26.00
-        self.assertEqual(float(response.data['total_price']), 26.00)
+        self.assertEqual(float(response.data['total_price']), 38.00)
 
     def test_remove_ingredient_logic(self):
         """Verify that removing an ingredient doesn't change the price (0.00 cost)"""
@@ -167,7 +167,7 @@ class CustomizationTests(APITestCase):
             ]
         }
         response = self.client.post('/api/orders/', data, format='json')
-        self.assertEqual(float(response.data['total_price']), 10.00)
+        self.assertEqual(float(response.data['total_price']), 16.00)
         
         # Verify the modification record exists in DB
         order_item = OrderItem.objects.get(order_id=response.data['id'])

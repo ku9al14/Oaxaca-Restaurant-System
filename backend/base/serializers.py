@@ -99,12 +99,8 @@ class OrderItemSerializer(serializers.ModelSerializer):
     
     # Added these for easier frontend display
     item_name = serializers.ReadOnlyField(source='menu_item.name')
-<<<<<<< backend/base/serializers.py
     item_price = serializers.ReadOnlyField(source='menu_item.retail_price')
     modifications=ModificationSerializer(many=True, required=False)
-=======
-    item_price = serializers.ReadOnlyField(source='menu_item.retail_price')
->>>>>>> backend/base/serializers.py
 
     class Meta:
         model = OrderItem
@@ -173,22 +169,12 @@ class OrderSerializer(serializers.ModelSerializer):
                     'items': f'"{menu_item.name}" has insufficient stock.'
                 })
 
-<<<<<<< backend/base/serializers.py
             # 3. CREATE ORDER ITEM FIRST
-            order_item = OrderItem.objects.create(
-                order=order, 
-                menu_item=menu_item, 
-                quantity=quantity
-            )
-            total_price += menu_item.retail_price * quantity
-=======
-            OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity)
-            total_price += menu_item.retail_price * quantity
->>>>>>> backend/base/serializers.py
+            order_item = OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity)
 
             # 4. TRACK DYNAMIC PRICE
             # Start with base price of the item
-            current_item_unit_price = menu_item.price
+            current_item_unit_price = menu_item.retail_price
 
             # 5. PROCESS MODIFICATIONS
             for mod in mods_data:

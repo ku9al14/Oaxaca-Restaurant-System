@@ -38,6 +38,7 @@ class MenuItemSerializer(serializers.ModelSerializer):
     category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.all(), write_only=True)
 
     # We add these to handle the read/write conflict safely
+    price = serializers.ReadOnlyField(source='retail_price')
     category_details = CategorySerializer(source='category', read_only=True)
     allergen_details = AllergenSerializer(source='allergens', many=True, read_only=True)
     allergens = serializers.PrimaryKeyRelatedField(queryset=Allergen.objects.all(), many=True, write_only=True, required=False)
@@ -50,7 +51,7 @@ class MenuItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = MenuItem
         fields = [
-            'id', 'name', 'description', 'stock_price', 'profit_margin', 'retail_price',
+            'id', 'name', 'description', 'stock_price', 'profit_margin', 'retail_price', 'price',
             'category', 'category_details',
             'image', 'calories', 'is_vegetarian', 'is_vegan', 'is_gluten_free',
             'allergens', 'allergen_details',

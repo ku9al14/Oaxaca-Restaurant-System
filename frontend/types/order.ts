@@ -23,6 +23,7 @@ export interface OrderItem {
         }[];
     };
     quantity: number;
+    customisations?: string;
 }
 
 export interface Order {
@@ -48,4 +49,7 @@ export interface Order {
     total_price: string;
     user: number;
     username?: string;
+    prep_time?: number;
+    served_by?: number;
+    served_by_name?: string;
 }

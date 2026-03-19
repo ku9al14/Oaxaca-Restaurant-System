@@ -2,13 +2,14 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { Table } from "@/types/table";
-import { fetchTables, assignWaiterToTable, fetchWaiters, clearAssistance } from "@/lib/api";
+import { fetchTables, assignWaiterToTable, fetchWaiters, clearAssistance, fetchUnpaidTables } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/landing/footer";
 import { toast } from "sonner";
-import { Loader2, Users, Map, Bell, BellOff } from "lucide-react";
+import { Loader2, Users, Map, Bell, BellOff, Sparkles, DollarSign } from "lucide-react";
+import { WaiterSuggestionBuilder } from "@/components/WaiterSuggestionBuilder";
 
 export default function StaffTablesPage() {
     const { user, isManager, isAdmin, isWaiter } = useAuth();
@@ -17,6 +18,8 @@ export default function StaffTablesPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [assigningId, setAssigningId] = useState<number | null>(null);
     const [clearingId, setClearingId] = useState<number | null>(null);
+    const [suggestModalTable, setSuggestModalTable] = useState<Table | null>(null);
+    const [unpaidData, setUnpaidData] = useState<Record<number, { total_owed: number; unpaid_order_count: number }>>({});
 
     // Only Managers and Admins can assign tables/zones
     const canAssign = isManager || isAdmin;
@@ -26,12 +29,19 @@ export default function StaffTablesPage() {
 
     const loadData = useCallback(async () => {
         try {
-            const [tableData, waiterData] = await Promise.all([
+            const [tableData, waiterData, unpaidTables] = await Promise.all([
                 fetchTables(),
-                canAssign ? fetchWaiters() : Promise.resolve([])
+                canAssign ? fetchWaiters() : Promise.resolve([]),
+                fetchUnpaidTables().catch(() => [])
             ]);
             setTables(tableData.sort((a, b) => a.number - b.number));
             setWaiters(waiterData);
+            // Build a lookup map by table number
+            const unpaidMap: Record<number, { total_owed: number; unpaid_order_count: number }> = {};
+            for (const ut of unpaidTables) {
+                unpaidMap[ut.number] = { total_owed: ut.total_owed, unpaid_order_count: ut.unpaid_order_count };
+            }
+            setUnpaidData(unpaidMap);
         } catch (error) {
             console.error(error);
             toast.error("Failed to load table data.");
@@ -173,10 +183,18 @@ export default function StaffTablesPage() {
                                             <span className="font-serif text-2xl font-bold">
                                                 {table.number}
                                             </span>
-                                            <span className={`text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full ${!isTaken ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400' : 'bg-destructive/10 text-destructive'
-                                                }`}>
-                                                {isTaken ? 'Taken' : 'Free'}
-                                            </span>
+                                            <div className="flex items-center gap-1">
+                                                {unpaidData[table.number] && (
+                                                    <span className="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 flex items-center gap-0.5" title={`${unpaidData[table.number].unpaid_order_count} unpaid order(s)`}>
+                                                        <DollarSign className="w-3 h-3" />
+                                                        £{unpaidData[table.number].total_owed.toFixed(0)}
+                                                    </span>
+                                                )}
+                                                <span className={`text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full ${!isTaken ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400' : 'bg-destructive/10 text-destructive'
+                                                    }`}>
+                                                    {isTaken ? 'Taken' : 'Free'}
+                                                </span>
+                                            </div>
                                         </div>
 
                                         <div className="flex-grow flex flex-col justify-center my-4">
@@ -226,6 +244,18 @@ export default function StaffTablesPage() {
                                                 Clear Alert
                                             </Button>
                                         )}
+
+                                        {canView && isTaken && !needsHelp && (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => setSuggestModalTable(table)}
+                                                className="w-full text-xs mt-auto border-primary/50 text-primary hover:bg-primary/10 shadow-sm transition-all"
+                                            >
+                                                <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+                                                Suggest Items
+                                            </Button>
+                                        )}
                                     </div>
                                 );
                             })}
@@ -239,6 +269,16 @@ export default function StaffTablesPage() {
                     </div>
                 </div>
             </div>
+
+            {suggestModalTable && (
+                <WaiterSuggestionBuilder
+                    tableId={suggestModalTable.id}
+                    tableNumber={suggestModalTable.number}
+                    isOpen
+                    onClose={() => setSuggestModalTable(null)}
+                />
+            )}
+
             <Footer />
         </>
     );

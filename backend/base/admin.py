@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table, Ingredient, OrderItemModification
 
 # 1. Custom User Admin (Kept your existing logic)
 class UserAdmin(admin.ModelAdmin):
@@ -9,7 +9,7 @@ class UserAdmin(admin.ModelAdmin):
 
 # 2. Custom Menu Item Admin (New features!)
 class MenuItemAdmin(admin.ModelAdmin):
-    list_display = ('name', 'category', 'price', 'stock_quantity', 'is_available', 'is_low_stock_display')
+    list_display = ('name', 'category', 'stock_price', 'profit_margin', 'retail_price', 'stock_quantity', 'is_available', 'is_low_stock_display')
     list_filter = ('category',)
     search_fields = ('name',)
     list_editable = ('stock_quantity',)  # Edit stock directly from list view
@@ -45,6 +45,14 @@ class TableAdmin(admin.ModelAdmin):
     list_filter = ('status',)
     search_fields = ('number',)
 
+class IngredientAdmin(admin.ModelAdmin):
+    list_display = ('name', 'extra_price')
+    search_fields = ('name',)
+
+class OrderItemModificationInline(admin.TabularInline):
+    model = OrderItemModification
+    extra = 0
+
 # Registering models
 admin.site.register(Category)
 admin.site.register(Allergen)
@@ -52,3 +60,5 @@ admin.site.register(MenuItem, MenuItemAdmin) # Use the custom admin
 admin.site.register(Order, OrderAdmin)       # Use the custom admin
 admin.site.register(User, UserAdmin)
 admin.site.register(Table, TableAdmin)
+admin.site.register(Ingredient, IngredientAdmin)
+admin.site.register(OrderItemModification)

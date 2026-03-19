@@ -7,12 +7,13 @@ class Table(models.Model):
       ('available', 'Available'),
       ('taken', 'Taken'),
   ]
-  number = models.IntegerField(default=1)
+  number = models.IntegerField(default=0)
   status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
   waiter = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='tables', limit_choices_to={'role': 'foh'})
   size = models.IntegerField(default=4)
   needs_assistance = models.BooleanField(default=False)
-  
+  current_suggestions = models.CharField(max_length=255, blank=True, default='')
+
   def __str__(self):
       return f"Table {self.number} ({self.status})"
 
@@ -33,11 +34,22 @@ class Allergen(models.Model):
     def __str__(self):
         return self.name
 
+
+class Ingredient(models.Model):
+    name=models.CharField(max_length=100)
+    #allow the customization to change the price(charge for bacon, don't change for removed onion)
+    extra_price=models.DecimalField(max_digits=5, decimal_places=2,default=0)
+    def __str__(self):
+        return self.name
+
+
 #main menu item
 class MenuItem(models.Model):
     name = models.CharField(max_length=100)
     description = models.TextField()
-    price = models.DecimalField(max_digits=6, decimal_places=2)
+    stock_price = models.DecimalField(max_digits=6, decimal_places=2)
+    profit_margin = models.IntegerField(help_text="%", default=60)
+    retail_price = models.DecimalField(max_digits=6, decimal_places=2, blank=True, null=True)
 
     #link to category
     category = models.ForeignKey(Category, related_name='items', on_delete=models.CASCADE)
@@ -54,6 +66,7 @@ class MenuItem(models.Model):
     # Stock tracking - stock_quantity determines availability
     stock_quantity = models.IntegerField(default=10, help_text="Current stock count")
     low_stock_threshold = models.IntegerField(default=5, help_text="Alert when stock falls below this")
+    base_ingredients = models.ManyToManyField(Ingredient, blank=True, related_name='menu_items')
 
     #link of items to allergens
     allergens = models.ManyToManyField(Allergen, blank=True)
@@ -70,6 +83,13 @@ class MenuItem(models.Model):
 
     def __str__(self):
         return self.name
+    
+    def save(self, *args, **kwargs):
+        if self.profit_margin >60:
+            self.retail_price = ((self.profit_margin+100)/100)*float(self.stock_price)
+        else:
+            self.retail_price = 1.60*float(self.stock_price)
+        super().save(*args, **kwargs)
 
 # order model
 class Order(models.Model):
@@ -92,6 +112,7 @@ class Order(models.Model):
     
     table = models.ForeignKey('Table', on_delete=models.CASCADE, null=True, blank=True, related_name='orders')
     user = models.ForeignKey('User', on_delete=models.CASCADE, null=True, blank=True, related_name='orders')
+    served_by = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='served_orders')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     location = models.CharField(max_length=20, choices=LOCATION_CHOICES, default='takeaway')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -103,7 +124,8 @@ class Order(models.Model):
     total_price = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
 
     def __str__(self):
-        return f"Order {self.id} - Table {self.table_number}"
+        table_num = f"Table {self.table.number}" if self.table else "Takeaway"
+        return f"Order {self.id} - {table_num}"
     
     def mark_as_ready(self):
         self.status = 'ready'
@@ -116,10 +138,24 @@ class Order(models.Model):
         self.save()
 
 # item in an order
+
+
+class OrderItemModification(models.Model):
+    MOD_CHOICES=[("add","Add"),("remove","Remove")]
+
+    order_item=models.ForeignKey("OrderItem", related_name="modifications", on_delete=models.CASCADE)
+    ingredient=models.ForeignKey(Ingredient, on_delete=models.CASCADE)
+    action=models.CharField(max_length=10, choices=MOD_CHOICES)
+
+    def __str__(self):
+        return f"{self.action.capitalize()} {self.ingredient.name} on {self.order_item}"
+
+
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, related_name='order_items', on_delete=models.CASCADE)
     menu_item = models.ForeignKey(MenuItem, on_delete=models.CASCADE)
     quantity = models.IntegerField(default=1)
+    customisations = models.TextField(blank=True, default='')
 
     def __str__(self):
         return f"{self.quantity} x {self.menu_item.name} in Order {self.order.id}"

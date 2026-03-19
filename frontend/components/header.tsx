@@ -20,6 +20,7 @@ export function Header() {
   const pathname = usePathname()
   const [isStaff, setIsStaff] = useState(false)
   const [canManageTables, setCanManageTables] = useState(false)
+  const [canManageMenu, setCanManageMenu] = useState(false)
 
   useEffect(() => {
     // Check if user is staff based on token or user data in localStorage
@@ -39,6 +40,9 @@ export function Header() {
         }
         if (user.role === 'admin' || user.role === 'manager' || user.role === 'foh') {
           setCanManageTables(true);
+        }
+        if (user.role === 'admin' || user.role === 'manager') {
+          setCanManageMenu(true);
         }
       } catch (e) {
         console.error("Failed to parse user data", e);
@@ -100,6 +104,22 @@ export function Header() {
               >
                 Manage Zones
               </Link>
+            )}
+            {canManageMenu && (
+              <>
+                <Link
+                  href="/manager/menu"
+                  className={`font-sans text-sm uppercase tracking-wide transition-colors font-semibold ${pathname === '/manager/menu' ? 'text-primary underline underline-offset-8' : 'text-foreground/80 hover:text-primary'}`}
+                >
+                  Menu Management
+                </Link>
+                <Link
+                  href="/manager/employees"
+                  className={`font-sans text-sm uppercase tracking-wide transition-colors font-semibold ${pathname === '/manager/employees' ? 'text-primary underline underline-offset-8' : 'text-foreground/80 hover:text-primary'}`}
+                >
+                  Personnel
+                </Link>
+              </>
             )}
           </nav>
 
@@ -172,6 +192,24 @@ export function Header() {
                 >
                   Manage Zones
                 </Link>
+              )}
+              {canManageMenu && (
+                <>
+                  <Link
+                    href="/manager/menu"
+                    className="font-sans text-sm uppercase tracking-wide transition-colors font-semibold text-primary"
+                    onClick={() => setIsOpen(false)}
+                  >
+                    Menu Management
+                  </Link>
+                  <Link
+                    href="/manager/employees"
+                    className="font-sans text-sm uppercase tracking-wide transition-colors font-semibold text-primary"
+                    onClick={() => setIsOpen(false)}
+                  >
+                    Personnel
+                  </Link>
+                </>
               )}
 
               <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-sans uppercase tracking-wide w-fit">

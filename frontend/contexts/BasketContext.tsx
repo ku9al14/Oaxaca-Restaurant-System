@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useReducer, useEffect, ReactNode, useCallback } from 'react';
-import { BasketState, BasketAction, BasketItem, MenuItem } from '@/types/menu';
+import { BasketState, BasketAction, BasketItem, MenuItem, Modification } from '@/types/menu';
 
 const STORAGE_KEY = 'grupo34_basket';
 
@@ -13,8 +13,13 @@ const initialState: BasketState = {
 function basketReducer(state: BasketState, action: BasketAction): BasketState {
   switch (action.type) {
     case 'ADD_ITEM': {
+      const{ item, customisations = [], modifications = [] } = action.payload;
+
       const existingIndex = state.items.findIndex(
-        item => item.menuItem.id === action.payload.id
+        basketItem =>
+          basketItem.menuItem.id === item.id &&
+          JSON.stringify(basketItem.customisations || []) === JSON.stringify(customisations) &&
+          JSON.stringify(basketItem.modifications || []) === JSON.stringify(modifications)
       );
 
       if (existingIndex >= 0) {
@@ -28,7 +33,15 @@ function basketReducer(state: BasketState, action: BasketAction): BasketState {
 
       return {
         ...state,
-        items: [...state.items, { menuItem: action.payload, quantity: 1 }],
+        items: [
+          ...state.items,
+          {
+            menuItem: item,
+            quantity: 1,
+            customisations,
+            modifications,
+          }
+        ],
         isOpen: true,
       };
     }
@@ -76,7 +89,7 @@ function basketReducer(state: BasketState, action: BasketAction): BasketState {
 
 interface BasketContextValue {
   state: BasketState;
-  addItem: (item: MenuItem) => void;
+  addItem: (item: MenuItem, customisations?: string[], modifications?: Modification[]) => void;
   removeItem: (id: number) => void;
   updateQuantity: (id: number, quantity: number) => void;
   clearBasket: () => void;
@@ -101,7 +114,13 @@ export function BasketProvider({ children }: { children: ReactNode }) {
         if (Array.isArray(parsed.items)) {
           parsed.items.forEach((item: BasketItem) => {
             if (item.menuItem && item.quantity > 0) {
-              dispatch({ type: 'ADD_ITEM', payload: item.menuItem });
+              dispatch({ 
+                type: 'ADD_ITEM', 
+                payload: {
+                item: item.menuItem, 
+                customisations: item.customisations || [],
+                }
+              });
               if (item.quantity > 1) {
                 dispatch({
                   type: 'UPDATE_QUANTITY',
@@ -126,8 +145,8 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   }, [state.items]);
 
   // Memoized actions
-  const addItem = useCallback((item: MenuItem) => {
-    dispatch({ type: 'ADD_ITEM', payload: item });
+  const addItem = useCallback((item: MenuItem, customisations: string[] = [], modifications: Modification[] = []) => {
+    dispatch({ type: 'ADD_ITEM', payload: { item, customisations, modifications } });
   }, []);
 
   const removeItem = useCallback((id: number) => {
@@ -157,7 +176,21 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   // Computed values
   const totalItems = state.items.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = state.items.reduce(
-    (sum, item) => sum + parseFloat(item.menuItem.price) * item.quantity,
+    (sum, item) => {
+      let unitPrice = parseFloat(item.menuItem.price);
+      // Add surcharges from 'add' modifications
+      if (item.modifications && item.menuItem.ingredient_details) {
+        for (const mod of item.modifications) {
+          if (mod.action === 'add') {
+            const ingredient = item.menuItem.ingredient_details.find(i => i.id === mod.ingredient);
+            if (ingredient) {
+              unitPrice += parseFloat(ingredient.extra_price);
+            }
+          }
+        }
+      }
+      return sum + unitPrice * item.quantity;
+    },
     0
   );
 

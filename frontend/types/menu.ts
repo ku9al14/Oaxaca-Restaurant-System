@@ -12,6 +12,19 @@ export interface Allergen {
   name: string;
 }
 
+// Matches Django Ingredient model
+export interface Ingredient {
+  id: number;
+  name: string;
+  extra_price: string; // DecimalField serializes as string
+}
+
+// Modification for order item customisation
+export interface Modification {
+  ingredient: number; // Ingredient ID
+  action: 'add' | 'remove';
+}
+
 // Matches Django MenuItem model serialization
 // Note: API returns category_details/allergen_details for read operations
 export interface MenuItem {
@@ -29,16 +42,21 @@ export interface MenuItem {
   allergen_details: Allergen[]; // From API read
   allergens?: number[]; // For API writes (allergen IDs)
   available: boolean; // Computed from stock_quantity > 0
+  ingredient_details?: Ingredient[]; // Base ingredients from API read
   // Staff-only fields (may be undefined for customers)
   stock_quantity?: number;
   low_stock_threshold?: number;
   is_low_stock?: boolean;
+  stock_price?: string;
+  profit_margin?: number;
 }
 
 // For basket functionality
 export interface BasketItem {
   menuItem: MenuItem;
   quantity: number;
+  customisations?: string[];
+  modifications?: Modification[];
 }
 
 export interface BasketState {
@@ -47,7 +65,7 @@ export interface BasketState {
 }
 
 export type BasketAction =
-  | { type: 'ADD_ITEM'; payload: MenuItem }
+  | { type: 'ADD_ITEM'; payload: { item: MenuItem; customisations?: string[]; modifications?: Modification[] } }
   | { type: 'REMOVE_ITEM'; payload: number } // item id
   | { type: 'UPDATE_QUANTITY'; payload: { id: number; quantity: number } }
   | { type: 'CLEAR_BASKET' }

@@ -1,5 +1,6 @@
 export type TableStatus = 'available' | 'taken';
 
+
 export interface Table {
     id: number;
     number: number;
@@ -8,4 +9,5 @@ export interface Table {
     waiter?: number;
     waiter_name?: string;
     needs_assistance?: boolean;
+    current_suggestions?: string;
 }

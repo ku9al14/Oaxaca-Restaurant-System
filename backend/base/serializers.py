@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
-from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table, OrderItemModification, Ingredient
 
 # Serializers convert complex data, in this case models, into python datatypes.
 # They also provide deserialization to convert parsed datatypes back into complex data.
@@ -10,7 +10,7 @@ class TableSerializer(serializers.ModelSerializer):
     waiter_name = serializers.ReadOnlyField(source='waiter.username')
     class Meta:
         model = Table
-        fields = ['id', 'number', 'status', 'size', 'waiter', 'waiter_name', 'needs_assistance']
+        fields = ['id', 'number', 'status', 'size', 'waiter', 'waiter_name', 'needs_assistance', 'current_suggestions']
         read_only_fields = ['status']
 
 # Serializer for the 'Category' model
@@ -25,6 +25,12 @@ class AllergenSerializer(serializers.ModelSerializer):
         model = Allergen
         fields = ['id', 'name']
 
+# Serializer for the 'Ingredient' model
+class IngredientSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Ingredient
+        fields = ['id', 'name', 'extra_price']
+
 # Serializer for the 'MenuItem' model
 class MenuItemSerializer(serializers.ModelSerializer):
     # Make category writable in the API Without this the browsable API
@@ -32,9 +38,11 @@ class MenuItemSerializer(serializers.ModelSerializer):
     category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.all(), write_only=True)
 
     # We add these to handle the read/write conflict safely
+    price = serializers.ReadOnlyField(source='retail_price')
     category_details = CategorySerializer(source='category', read_only=True)
     allergen_details = AllergenSerializer(source='allergens', many=True, read_only=True)
     allergens = serializers.PrimaryKeyRelatedField(queryset=Allergen.objects.all(), many=True, write_only=True, required=False)
+    ingredient_details = IngredientSerializer(source='base_ingredients', many=True, read_only=True)
 
     # Computed property fields
     available = serializers.SerializerMethodField()
@@ -43,11 +51,12 @@ class MenuItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = MenuItem
         fields = [
-            'id', 'name', 'description', 'price',
+            'id', 'name', 'description', 'stock_price', 'profit_margin', 'retail_price', 'price',
             'category', 'category_details',
             'image', 'calories', 'is_vegetarian', 'is_vegan', 'is_gluten_free',
             'allergens', 'allergen_details',
-            'available', 'stock_quantity', 'low_stock_threshold', 'is_low_stock'
+            'available', 'stock_quantity', 'low_stock_threshold', 'is_low_stock',
+            'ingredient_details'
         ]
 
     def get_available(self, obj):
@@ -81,6 +90,15 @@ class MenuItemSerializer(serializers.ModelSerializer):
 
         return data
 
+
+class ModificationSerializer(serializers.ModelSerializer):
+    # This allows the serializer to turn the ID from your test into an object
+    ingredient = serializers.PrimaryKeyRelatedField(queryset=Ingredient.objects.all())
+
+    class Meta:
+        model = OrderItemModification  
+        fields = ['ingredient', 'action']
+
 # Serializer for the 'OrderItem' model
 class OrderItemSerializer(serializers.ModelSerializer):
     menu_item_id = serializers.PrimaryKeyRelatedField(
@@ -90,11 +108,12 @@ class OrderItemSerializer(serializers.ModelSerializer):
     
     # Added these for easier frontend display
     item_name = serializers.ReadOnlyField(source='menu_item.name')
-    item_price = serializers.ReadOnlyField(source='menu_item.price')
+    item_price = serializers.ReadOnlyField(source='menu_item.retail_price')
+    modifications = ModificationSerializer(many=True, required=False)
 
     class Meta:
         model = OrderItem
-        fields = ['id', 'menu_item_id', 'menu_item', 'item_name', 'item_price', 'quantity']
+        fields = ['id', 'menu_item_id', 'menu_item', 'item_name', 'item_price', 'quantity', 'customisations', 'modifications']
 
 # Serializer for the 'Order' model
 class OrderSerializer(serializers.ModelSerializer):
@@ -106,10 +125,12 @@ class OrderSerializer(serializers.ModelSerializer):
     confirmed_by_staff = serializers.BooleanField(read_only=True)
 
     table_details = TableSerializer(source='table', read_only=True)
+    prep_time = serializers.SerializerMethodField()
+    served_by_name = serializers.ReadOnlyField(source='served_by.username')
 
     class Meta:
         model = Order
-        fields = ['id', 'table', 'table_details', 'status', 'location', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'has_paid', 'items', 'total_price', 'user', 'username']
+        fields = ['id', 'table', 'table_details', 'status', 'location', 'created_at', 'ready_at', 'delivered_at', 'confirmed_by_staff', 'has_paid', 'items', 'total_price', 'user', 'username', 'prep_time', 'served_by', 'served_by_name']
         read_only_fields = ['total_price', 'user', 'created_at', 'ready_at', 'delivered_at']
 
     def get_prep_time(self, obj):
@@ -135,33 +156,53 @@ class OrderSerializer(serializers.ModelSerializer):
         items_data = validated_data.pop('order_items')
         location = validated_data.get('location')
         table = validated_data.get('table')
+
+        # Update table status for dine-in
         if location == 'eatin' and table:
             table.status = 'taken'
             table.save()
-        # Create order (user is passed automatically by view)
-        order = Order.objects.create(**validated_data)
 
-        # Calculate total price and decrement stock
+        # Initial Order creation
+        order = Order.objects.create(**validated_data)
         total_price = 0
+
         for item_data in items_data:
+            # 1. Pop the mods before they confuse the OrderItem creation
+            mods_data = item_data.pop("modifications", [])
             menu_item = item_data['menu_item']
             quantity = item_data['quantity']
 
-            # Check stock availability
+            # 2. Stock Check
             if menu_item.stock_quantity < quantity:
-                # Rollback the order creation
-                order.delete()
+                order.delete()  # Rollback
                 raise serializers.ValidationError({
-                    'items': f'"{menu_item.name}" has insufficient stock. Only {menu_item.stock_quantity} available.'
+                    'items': f'"{menu_item.name}" has insufficient stock.'
                 })
+            # 3. CREATE ORDER ITEM (single creation with customisations)
+            customisations = item_data.get('customisations', '')
+            order_item = OrderItem.objects.create(
+                order=order, menu_item=menu_item,
+                quantity=quantity, customisations=customisations
+            )
 
-            OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity)
-            total_price += menu_item.price * quantity
+            # 4. TRACK DYNAMIC PRICE (start from base retail price)
+            current_item_unit_price = float(menu_item.retail_price)
 
-            # Decrement stock
+            # 5. PROCESS MODIFICATIONS
+            for mod in mods_data:
+                OrderItemModification.objects.create(order_item=order_item, **mod)
+                # Only add to price if action is 'add'
+                if mod['action'] == 'add':
+                    current_item_unit_price += float(mod['ingredient'].extra_price)
+
+            # 6. CALCULATE TOTALS
+            total_price += current_item_unit_price * quantity
+
+            # 7. UPDATE STOCK
             menu_item.stock_quantity -= quantity
             menu_item.save()
 
+        # 8. FINAL SAVE
         order.total_price = total_price
         order.save()
 

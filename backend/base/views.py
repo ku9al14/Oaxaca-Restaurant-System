@@ -6,8 +6,8 @@ from rest_framework.permissions import IsAuthenticated, IsAdminUser, AllowAny
 from rest_framework.authtoken.models import Token
 from django.core.mail import send_mail
 from django.conf import settings
-from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table
-from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer, TableSerializer
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table, Ingredient
+from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer, TableSerializer, IngredientSerializer
 from .permissions import IsStaffOrReadOnly
 from django.utils import timezone
 
@@ -87,6 +87,64 @@ def reset_password(request):
 
     return Response({'message': 'Password reset successfully. You can now log in with your new password.'})
 
+#Manager Dashboard Endpoint
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def manager_dashboard(request):
+    if request.user.role not in ['manager', 'admin']:
+        return Response({'detail': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+
+    tables = []
+    for table in Table.objects.select_related('waiter').prefetch_related('orders'):
+        active_orders = table.orders.exclude(status='delivered')
+        tables.append({
+            'id': table.id,
+            'number': table.number,
+            'status': table.status,
+            'needs_assistance': table.needs_assistance,
+            'waiter': table.waiter.username if table.waiter else None,
+            'active_order_count': active_orders.count(),
+            'active_order_statuses': list(active_orders.values_list('status', flat=True)),
+        })
+
+    order_status_counts = {
+        'pending': Order.objects.filter(status='pending').count(),
+        'preparing': Order.objects.filter(status='preparing').count(),
+        'ready': Order.objects.filter(status='ready').count(),
+        'delivered': Order.objects.filter(status='delivered').count(),
+    }
+
+    service_requests = Table.objects.filter(needs_assistance=True).count()
+
+    stock = []
+    for item in MenuItem.objects.select_related('category'):
+        stock.append({
+            'id': item.id,
+            'name': item.name,
+            'category': item.category.name,
+            'stock_quantity': item.stock_quantity,
+            'low_stock_threshold': item.low_stock_threshold,
+            'available': item.available,
+            'is_low_stock': item.is_low_stock,
+            'retail_price': str(item.retail_price) if item.retail_price is not None else None,
+        })
+
+    low_stock_items = [
+        item for item in stock if item['is_low_stock']
+    ]
+    out_of_stock_items = [
+        item for item in stock if not item['available']
+    ]
+
+    return Response({
+        'tables': tables,
+        'order_status_counts': order_status_counts,
+        'outstanding_service_requests': service_requests,
+        'stock': stock,
+        'low_stock_items': low_stock_items,
+        'out_of_stock_items': out_of_stock_items,
+    })
+
 # A ViewSet is a single collection of related views, a view being a function that takes a web request and returns a web response.
 # More specifically, they handle the 'GET', 'POST', 'PUT' and 'DELETE' functionality.
 
@@ -112,6 +170,12 @@ class AllergenViewSet(viewsets.ModelViewSet):
       return [AllowAny()]
     return [IsStaffOrReadOnly()]
 
+# ViewSet for the 'Ingredient' model
+class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
+  queryset = Ingredient.objects.all()
+  serializer_class = IngredientSerializer
+  permission_classes = [AllowAny]
+
 # ViewSet for the 'MenuItem' model
 class MenuItemViewSet(viewsets.ModelViewSet):
     queryset = MenuItem.objects.all()
@@ -125,6 +189,38 @@ class MenuItemViewSet(viewsets.ModelViewSet):
             return [AllowAny()]
         # 2. POST/PUT/PATCH/DELETE (editing menu) -> Staff Only
         return [IsStaffOrReadOnly()]
+    
+    @action(detail=True, methods=['patch'], url_path='update-stock-price')
+    def update_stock_price(self, request, pk=None):
+      if request.user.role not in ['admin', 'manager']:
+         return Response(status=status.HTTP_403_FORBIDDEN)
+      menu_item = self.get_object()
+      if 'stock_price' in request.data:
+        new_stock_price = request.data['stock_price']
+        if new_stock_price>0:
+          menu_item.stock_price = new_stock_price
+        else:
+           return Response({'detail': 'Stock price must be >0.'}, status=status.HTTP_400_BAD_REQUEST)
+      else:
+         return Response({'detail':'Must provide "stock_price" to update.'}, status=status.HTTP_400_BAD_REQUEST)
+      menu_item.save()
+      return Response(self.get_serializer(menu_item).data)
+    
+    @action(detail=True, methods=['patch'], url_path='update-profit-margin')
+    def update_profit_margin(self, request, pk=None):
+      if request.user.role not in ['admin', 'manager']:
+        return Response(status=status.HTTP_403_FORBIDDEN)
+      menu_item = self.get_object()
+      if 'profit_margin' in request.data:
+        new_profit_margin = request.data['profit_margin']
+        if new_profit_margin >=60:
+          menu_item.profit_margin = new_profit_margin
+        else:
+          return Response({'detail':'Profit margin must be bigger than or equal to 60%'}, status=status.HTTP_400_BAD_REQUEST)
+      else:
+        return Response({'detail':'Must provide "profit_margin" to update.'}, status=status.HTTP_400_BAD_REQUEST)
+      menu_item.save()
+      return Response(self.get_serializer(menu_item).data)
 
     @action(detail=True, methods=['patch'], url_path='update-stock')
     def update_stock(self, request, pk=None):
@@ -186,6 +282,10 @@ class OrderViewSet(viewsets.ModelViewSet):
             return Response({'detail': 'Only pending orders can be confirmed.'}, status=status.HTTP_400_BAD_REQUEST)
         
         order.status = 'preparing'
+        order.confirmed_by_staff = True
+        # Track which waiter served this order (for employee sales reporting)
+        if order.table and order.table.waiter:
+            order.served_by = order.table.waiter
         order.save()
         return Response(self.get_serializer(order).data)
 
@@ -403,8 +503,10 @@ class TableViewSet(viewsets.ModelViewSet):
    serializer_class = TableSerializer
 
    def get_permissions(self):
-      if self.action in ['list', 'retrieve', 'request_assistance', 'clear_assistance']:
+      if self.action in ['list', 'retrieve', 'request_assistance', 'clear_assistance', 'unpaid_tables']:
          return [IsAuthenticated()]
+      if self.action in ['public_suggestions', 'public_clear_suggestion', 'get_public_table_id', 'accept_suggestion']:
+         return [AllowAny()]
       return [IsStaffOrReadOnly()]
    
    @action(detail=True, methods=['post'], url_path='assign-waiter')
@@ -440,3 +542,128 @@ class TableViewSet(viewsets.ModelViewSet):
        table.needs_assistance = False
        table.save()
        return Response(self.get_serializer(table).data)
+
+   @action(detail=True, methods=['post'], url_path='push-suggestion', permission_classes=[IsAuthenticated])
+   def push_suggestion(self, request, pk=None):
+       if request.user.role not in ['admin', 'manager', 'foh']:
+           return Response(status=status.HTTP_403_FORBIDDEN)
+       table = self.get_object()
+       suggestions = request.data.get('suggestions', '')
+       table.current_suggestions = suggestions
+       table.save()
+       return Response(self.get_serializer(table).data)
+
+   @action(detail=True, methods=['get'], url_path='public-suggestions', permission_classes=[AllowAny], authentication_classes=[])
+   def public_suggestions(self, request, pk=None):
+       table = self.get_object()
+       return Response({'id': table.id, 'current_suggestions': table.current_suggestions})
+
+   @action(detail=True, methods=['get'], url_path='public-clear-suggestion', permission_classes=[AllowAny], authentication_classes=[])
+   def public_clear_suggestion(self, request, pk=None):
+       table = self.get_object()
+       table.current_suggestions = ''
+       table.save()
+       return Response({'status': 'cleared'})
+
+   @action(detail=False, methods=['get'], url_path='public-table-id/(?P<number>[^/.]+)', permission_classes=[AllowAny], authentication_classes=[])
+   def get_public_table_id(self, request, number=None):
+       try:
+           table = Table.objects.get(number=number)
+           return Response({'id': table.id})
+       except Table.DoesNotExist:
+           return Response({'error': 'Table not found'}, status=status.HTTP_404_NOT_FOUND)
+
+   @action(detail=True, methods=['post'], url_path='accept-suggestion', permission_classes=[AllowAny], authentication_classes=[])
+   def accept_suggestion(self, request, pk=None):
+       table = self.get_object()
+       item_ids = request.data.get('item_ids', [])
+
+       if not item_ids:
+           return Response({'error': 'No items provided'}, status=status.HTTP_400_BAD_REQUEST)
+
+       active_order = Order.objects.filter(table=table, has_paid=False).first()
+       if not active_order:
+           return Response({'error': 'No active order found for this table'}, status=status.HTTP_400_BAD_REQUEST)
+
+       added_price = 0
+       for item_id in item_ids:
+           try:
+               menu_item = MenuItem.objects.get(id=item_id)
+           except MenuItem.DoesNotExist:
+               continue
+           if menu_item.stock_quantity > 0:
+               OrderItem.objects.create(order=active_order, menu_item=menu_item, quantity=1)
+               added_price += menu_item.retail_price
+               menu_item.stock_quantity -= 1
+               menu_item.save()
+
+       active_order.total_price += added_price
+       active_order.save()
+       table.current_suggestions = ''
+       table.save()
+
+       return Response({'message': 'Items added to your order'})
+
+   @action(detail=False, methods=['get'], url_path='unpaid')
+   def unpaid_tables(self, request):
+       """Returns tables that have unpaid eat-in orders (W3: prevent dine-and-dash)."""
+       if request.user.role not in ['admin', 'manager', 'foh']:
+           return Response(status=status.HTTP_403_FORBIDDEN)
+
+       tables_with_unpaid = []
+       tables = Table.objects.filter(status='taken')
+       for table in tables:
+           unpaid_orders = Order.objects.filter(table=table, has_paid=False, location='eatin').exclude(status='pending')
+           if unpaid_orders.exists():
+               total_owed = sum(o.total_price for o in unpaid_orders)
+               oldest_order = unpaid_orders.order_by('created_at').first()
+               tables_with_unpaid.append({
+                   'id': table.id,
+                   'number': table.number,
+                   'waiter_name': table.waiter.username if table.waiter else None,
+                   'unpaid_order_count': unpaid_orders.count(),
+                   'total_owed': float(total_owed),
+                   'oldest_order_time': oldest_order.created_at.isoformat() if oldest_order else None,
+               })
+
+       return Response(tables_with_unpaid)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def employee_sales(request):
+    """M4: Returns employee data with sales metrics for managers."""
+    if request.user.role not in ['admin', 'manager']:
+        return Response(status=status.HTTP_403_FORBIDDEN)
+
+    from django.db.models import Count, Sum, Avg
+
+    # Get all staff users
+    staff_users = User.objects.filter(role__in=['foh', 'boh', 'manager'])
+
+    employees = []
+    for user in staff_users:
+        # Orders served (tracked via served_by field)
+        served_orders = Order.objects.filter(served_by=user, has_paid=True)
+        order_count = served_orders.count()
+        total_sales = sum(o.total_price for o in served_orders) if order_count > 0 else 0
+        avg_order_value = float(total_sales) / order_count if order_count > 0 else 0
+
+        # Tables currently assigned
+        assigned_tables = Table.objects.filter(waiter=user).count() if user.role == 'foh' else 0
+
+        employees.append({
+            'id': user.id,
+            'username': user.username,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'role': user.role,
+            'is_active': user.is_active,
+            'date_joined': user.date_joined.isoformat(),
+            'orders_served': order_count,
+            'total_sales': float(total_sales),
+            'avg_order_value': round(avg_order_value, 2),
+            'assigned_tables': assigned_tables,
+        })
+
+    return Response(employees)

@@ -1,6 +1,6 @@
 # Backend API - Grupo 34 Restaurant System
 
-Django REST Framework API for managing restaurant operations, menu items, orders, and user authentication.
+Django REST Framework API for managing restaurant operations, menu items, orders, and user authentication....
 
 ## Tech Stack
 

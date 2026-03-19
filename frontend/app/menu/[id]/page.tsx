@@ -6,8 +6,8 @@ import { ArrowLeft, Leaf, Wheat, AlertTriangle, Flame } from "lucide-react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/landing/footer";
 import { fetchMenuItem, fetchMenuItems } from "@/lib/api";
-import { AddToBasketButton } from "./AddToBasketButton";
 import { MenuItem } from "@/types/menu";
+import CustomiseAndAddToBasket from "./CustomiseAndAddToBasket"
 
 // Map categories to images
 const CATEGORY_IMAGES: Record<string, string> = {
@@ -64,7 +64,7 @@ export default async function MenuItemPage({ params }: PageProps) {
 
   let item;
   try {
-    item = await fetchMenuItem(Number(id));
+    item = await fetchMenuItem(Number(id))
   } catch {
     notFound();
   }
@@ -174,10 +174,7 @@ export default async function MenuItemPage({ params }: PageProps) {
               {/* Divider */}
               <div className="border-t border-border my-4" />
 
-              {/* Add to Basket Button */}
-              <div className="mt-4">
-                <AddToBasketButton item={item} />
-              </div>
+              <CustomiseAndAddToBasket item={item} />
 
               {/* Additional Info */}
               <div className="mt-8 p-5 rounded-xl bg-muted/50">

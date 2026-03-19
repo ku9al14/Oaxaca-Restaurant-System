@@ -165,7 +165,8 @@ export async function placeOrder(items: BasketItem[], location: 'eatin' | 'takea
   const orderItems = items.map(item => ({
     menu_item_id: item.menuItem.id,
     quantity: item.quantity,
-    customisations: item.customisations?.join(', ') || ''
+    customisations: item.customisations?.join(', ') || '',
+    modifications: item.modifications || [],
   }));
 
   const payload: any = {
@@ -574,4 +575,126 @@ export async function payOrder(orderId: number): Promise<import('@/types/order')
   }
 
   return response.json();
+}
+
+// ---- Manager Menu Management ----
+
+export async function createMenuItem(data: Record<string, any>): Promise<MenuItem> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/menu-items/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    },
+    body: JSON.stringify(data)
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || JSON.stringify(errorData) || 'Failed to create menu item');
+  }
+
+  return mapMenuItem(await response.json());
+}
+
+export async function updateMenuItem(id: number, data: Record<string, any>): Promise<MenuItem> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/menu-items/${id}/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    },
+    body: JSON.stringify(data)
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || JSON.stringify(errorData) || 'Failed to update menu item');
+  }
+
+  return mapMenuItem(await response.json());
+}
+
+export async function deleteMenuItem(id: number): Promise<void> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/menu-items/${id}/`, {
+    method: 'DELETE',
+    headers: {
+      'Authorization': `Token ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to delete menu item');
+  }
+}
+
+export async function updateStockPrice(id: number, stockPrice: number): Promise<MenuItem> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/menu-items/${id}/update-stock-price/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    },
+    body: JSON.stringify({ stock_price: stockPrice })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to update stock price');
+  }
+
+  return mapMenuItem(await response.json());
+}
+
+export async function updateProfitMargin(id: number, margin: number): Promise<MenuItem> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/menu-items/${id}/update-profit-margin/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`
+    },
+    body: JSON.stringify({ profit_margin: margin })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || 'Failed to update profit margin');
+  }
+
+  return mapMenuItem(await response.json());
+}
+
+export async function fetchMenuItemsAuth(): Promise<MenuItem[]> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE_URL}/menu-items/`, {
+    headers: {
+      'Authorization': `Token ${token}`
+    },
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch menu items');
+  }
+
+  const data = await response.json();
+  return data.map(mapMenuItem);
 }

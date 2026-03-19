@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { MenuItem } from "@/types/menu";
-import CustomisationOptions, { CustomisationOption } from "./CustomisationOptions";
+import { MenuItem, Modification } from "@/types/menu";
+import CustomisationOptions from "./CustomisationOptions";
 import { AddToBasketButton } from "./AddToBasketButton";
 
 interface Props {
@@ -10,15 +10,25 @@ interface Props {
 }
 
 export default function CustomiseAndAddToBasket({ item }: Props) {
-    const [selectedCustomisations, setSelectedCustomisations] = useState<CustomisationOption[]>([]);
-  
+    const [modifications, setModifications] = useState<Modification[]>([]);
+    const [labels, setLabels] = useState<string[]>([]);
+
+    const handleChange = (mods: Modification[], newLabels: string[]) => {
+        setModifications(mods);
+        setLabels(newLabels);
+    };
+
     return (
       <>
-        <CustomisationOptions onChange={setSelectedCustomisations} />
+        <CustomisationOptions
+          ingredients={item.ingredient_details || []}
+          onChange={handleChange}
+        />
         <div className="mt-4">
           <AddToBasketButton
             item={item}
-            customisations={selectedCustomisations}
+            customisations={labels}
+            modifications={modifications}
           />
         </div>
       </>

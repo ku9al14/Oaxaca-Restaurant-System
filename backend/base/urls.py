@@ -1,11 +1,12 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import CategoryViewSet, AllergenViewSet, MenuItemViewSet, OrderViewSet, UserViewSet, login, forgot_password, reset_password, TableViewSet, manager_dashboard, employee_sales
+from .views import CategoryViewSet, AllergenViewSet, IngredientViewSet, MenuItemViewSet, OrderViewSet, UserViewSet, login, forgot_password, reset_password, TableViewSet, manager_dashboard, employee_sales
 
 # Create the router and register our viewsets
 router = DefaultRouter()
 router.register(r'categories', CategoryViewSet)
 router.register(r'allergens', AllergenViewSet)
+router.register(r'ingredients', IngredientViewSet)
 router.register(r'menu-items', MenuItemViewSet)
 router.register(r'orders', OrderViewSet, basename='order')
 router.register(r'users', UserViewSet)

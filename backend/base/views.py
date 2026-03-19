@@ -6,8 +6,8 @@ from rest_framework.permissions import IsAuthenticated, IsAdminUser, AllowAny
 from rest_framework.authtoken.models import Token
 from django.core.mail import send_mail
 from django.conf import settings
-from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table
-from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer, TableSerializer
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table, Ingredient
+from .serializers import CategorySerializer, AllergenSerializer, MenuItemSerializer, OrderSerializer, UserSerializer, UserCreateSerializer, TableSerializer, IngredientSerializer
 from .permissions import IsStaffOrReadOnly
 from django.utils import timezone
 
@@ -169,6 +169,12 @@ class AllergenViewSet(viewsets.ModelViewSet):
     if self.action in ['list', 'retrieve']:
       return [AllowAny()]
     return [IsStaffOrReadOnly()]
+
+# ViewSet for the 'Ingredient' model
+class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
+  queryset = Ingredient.objects.all()
+  serializer_class = IngredientSerializer
+  permission_classes = [AllowAny]
 
 # ViewSet for the 'MenuItem' model
 class MenuItemViewSet(viewsets.ModelViewSet):

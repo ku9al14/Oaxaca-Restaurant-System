@@ -251,7 +251,7 @@ export default function ManagerDashboardPage() {
                             </div>
 
                             {/* Quick Links */}
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                                 <a href="/admin/tables" className="block">
                                     <Card className="p-4 text-center hover:border-primary/50 hover:shadow-md transition-all cursor-pointer">
                                         <Users className="w-6 h-6 mx-auto mb-2 text-primary" />
@@ -268,6 +268,12 @@ export default function ManagerDashboardPage() {
                                     <Card className="p-4 text-center hover:border-primary/50 hover:shadow-md transition-all cursor-pointer">
                                         <ChefHat className="w-6 h-6 mx-auto mb-2 text-primary" />
                                         <p className="text-sm font-medium">Kitchen</p>
+                                    </Card>
+                                </a>
+                                <a href="/manager/menu" className="block">
+                                    <Card className="p-4 text-center hover:border-primary/50 hover:shadow-md transition-all cursor-pointer">
+                                        <Package className="w-6 h-6 mx-auto mb-2 text-primary" />
+                                        <p className="text-sm font-medium">Menu</p>
                                     </Card>
                                 </a>
                                 <a href="/manager/employees" className="block">

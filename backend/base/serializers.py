@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
-from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table
+from .models import Category, Allergen, MenuItem, Order, OrderItem, User, Table, OrderItemModification, Ingredient
 
 # Serializers convert complex data, in this case models, into python datatypes.
 # They also provide deserialization to convert parsed datatypes back into complex data.
@@ -81,6 +81,15 @@ class MenuItemSerializer(serializers.ModelSerializer):
 
         return data
 
+
+class ModificationSerializer(serializers.ModelSerializer):
+    # This allows the serializer to turn the ID from your test into an object
+    ingredient = serializers.PrimaryKeyRelatedField(queryset=Ingredient.objects.all())
+
+    class Meta:
+        model = OrderItemModification  
+        fields = ['ingredient', 'action']
+
 # Serializer for the 'OrderItem' model
 class OrderItemSerializer(serializers.ModelSerializer):
     menu_item_id = serializers.PrimaryKeyRelatedField(
@@ -91,10 +100,12 @@ class OrderItemSerializer(serializers.ModelSerializer):
     # Added these for easier frontend display
     item_name = serializers.ReadOnlyField(source='menu_item.name')
     item_price = serializers.ReadOnlyField(source='menu_item.retail_price')
+    modifications = ModificationSerializer(many=True, required=False)
 
     class Meta:
         model = OrderItem
-        fields = ['id', 'menu_item_id', 'menu_item', 'item_name', 'item_price', 'quantity']
+        fields = ['id', 'menu_item_id', 'menu_item', 'item_name', 'item_price', 'quantity', 'modifications']
+
 
 # Serializer for the 'Order' model
 class OrderSerializer(serializers.ModelSerializer):
@@ -135,33 +146,50 @@ class OrderSerializer(serializers.ModelSerializer):
         items_data = validated_data.pop('order_items')
         location = validated_data.get('location')
         table = validated_data.get('table')
+
+        # Update table status for dine-in
         if location == 'eatin' and table:
             table.status = 'taken'
             table.save()
-        # Create order (user is passed automatically by view)
-        order = Order.objects.create(**validated_data)
 
-        # Calculate total price and decrement stock
+        # Initial Order creation
+        order = Order.objects.create(**validated_data)
         total_price = 0
+
         for item_data in items_data:
+            # 1. Pop the mods before they confuse the OrderItem creation
+            mods_data = item_data.pop("modifications", [])
             menu_item = item_data['menu_item']
             quantity = item_data['quantity']
 
-            # Check stock availability
+            # 2. Stock Check
             if menu_item.stock_quantity < quantity:
-                # Rollback the order creation
-                order.delete()
+                order.delete()  # Rollback
                 raise serializers.ValidationError({
-                    'items': f'"{menu_item.name}" has insufficient stock. Only {menu_item.stock_quantity} available.'
+                    'items': f'"{menu_item.name}" has insufficient stock.'
                 })
+            # 3. CREATE ORDER ITEM FIRST
+            order_item = OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity)
 
-            OrderItem.objects.create(order=order, menu_item=menu_item, quantity=quantity)
-            total_price += menu_item.retail_price * quantity
+            # 4. TRACK DYNAMIC PRICE
+            # Start with base price of the item
+            current_item_unit_price = menu_item.retail_price
 
-            # Decrement stock
+            # 5. PROCESS MODIFICATIONS
+            for mod in mods_data:
+                OrderItemModification.objects.create(order_item=order_item, **mod)
+                # Only add to price if action is 'add'
+                if mod['action'] == 'add':
+                    current_item_unit_price += mod['ingredient'].extra_price
+
+            # 6. CALCULATE TOTALS
+            total_price += current_item_unit_price * quantity
+
+            # 7. UPDATE STOCK
             menu_item.stock_quantity -= quantity
             menu_item.save()
 
+        # 8. FINAL SAVE
         order.total_price = total_price
         order.save()
 

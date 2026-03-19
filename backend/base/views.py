@@ -87,6 +87,64 @@ def reset_password(request):
 
     return Response({'message': 'Password reset successfully. You can now log in with your new password.'})
 
+#Manager Dashboard Endpoint
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def manager_dashboard(request):
+    if request.user.role not in ['manager', 'admin']:
+        return Response({'detail': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+
+    tables = []
+    for table in Table.objects.select_related('waiter').prefetch_related('orders'):
+        active_orders = table.orders.exclude(status='delivered')
+        tables.append({
+            'id': table.id,
+            'number': table.number,
+            'status': table.status,
+            'needs_assistance': table.needs_assistance,
+            'waiter': table.waiter.username if table.waiter else None,
+            'active_order_count': active_orders.count(),
+            'active_order_statuses': list(active_orders.values_list('status', flat=True)),
+        })
+
+    order_status_counts = {
+        'pending': Order.objects.filter(status='pending').count(),
+        'preparing': Order.objects.filter(status='preparing').count(),
+        'ready': Order.objects.filter(status='ready').count(),
+        'delivered': Order.objects.filter(status='delivered').count(),
+    }
+
+    service_requests = Table.objects.filter(needs_assistance=True).count()
+
+    stock = []
+    for item in MenuItem.objects.select_related('category'):
+        stock.append({
+            'id': item.id,
+            'name': item.name,
+            'category': item.category.name,
+            'stock_quantity': item.stock_quantity,
+            'low_stock_threshold': item.low_stock_threshold,
+            'available': item.available,
+            'is_low_stock': item.is_low_stock,
+            'retail_price': str(item.retail_price) if item.retail_price is not None else None,
+        })
+
+    low_stock_items = [
+        item for item in stock if item['is_low_stock']
+    ]
+    out_of_stock_items = [
+        item for item in stock if not item['available']
+    ]
+
+    return Response({
+        'tables': tables,
+        'order_status_counts': order_status_counts,
+        'outstanding_service_requests': service_requests,
+        'stock': stock,
+        'low_stock_items': low_stock_items,
+        'out_of_stock_items': out_of_stock_items,
+    })
+
 # A ViewSet is a single collection of related views, a view being a function that takes a web request and returns a web response.
 # More specifically, they handle the 'GET', 'POST', 'PUT' and 'DELETE' functionality.
 

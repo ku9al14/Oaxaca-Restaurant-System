@@ -16,7 +16,7 @@ declare global {
 }
 
 function initChatbase() {
-  if (!window.chatbase || window.chatbase("getState") !== "initialized") {
+  if (!window.chatbase || (window.chatbase("getState") as unknown) !== "initialized") {
     window.chatbase = ((...args: unknown[]) => {
       if (!window.chatbase.q) {
         window.chatbase.q = [];

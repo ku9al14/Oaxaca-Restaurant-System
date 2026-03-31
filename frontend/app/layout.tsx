@@ -6,14 +6,15 @@ import { Toaster } from 'sonner'
 import { BasketProvider } from '@/contexts/BasketContext'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { BasketDrawer } from '@/components/basket/BasketDrawer'
+import { ChatbotWidget } from '@/components/ChatbotWidget'
 import './globals.css'
 
 const _playfair = Playfair_Display({ subsets: ["latin"], weight: ['400', '500', '600', '700'] });
 const _lato = Lato({ subsets: ["latin"], weight: ['300', '400', '700'] });
 
 export const metadata: Metadata = {
-  title: 'Grupo 34 | Authentic Mexican Restaurant',
-  description: 'Experience authentic Mexican cuisine at Grupo 34. Traditional recipes, fresh ingredients, and warm hospitality since 1926.',
+  title: 'Oaxaca | Authentic Mexican Restaurant',
+  description: 'Experience authentic Mexican cuisine at Oaxaca. Traditional recipes, fresh ingredients, and warm hospitality since 1926.',
   icons: {
     icon: [
       {
@@ -46,6 +47,7 @@ export default function RootLayout({
             {children}
             <BasketDrawer />
           </BasketProvider>
+          <ChatbotWidget />
         </AuthProvider>
         <Analytics />
         <Toaster />

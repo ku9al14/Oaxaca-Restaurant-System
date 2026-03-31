@@ -53,13 +53,13 @@ export function Header() {
           <Link href="/" className="flex items-center gap-2">
             <Image
               src="/images/logo.png"
-              alt="Grupo 34 Logo"
+              alt="Oaxaca Logo"
               width={60}
               height={60}
               className="object-contain"
             />
             <span className="font-serif text-xl font-semibold text-foreground hidden sm:block">
-              Grupo 34
+              Oaxaca
             </span>
           </Link>
 

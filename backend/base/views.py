@@ -1,4 +1,6 @@
 import uuid
+import jwt
+import datetime
 from rest_framework import viewsets, status, filters
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
@@ -51,8 +53,8 @@ def forgot_password(request):
         # Send password reset email (appears in terminal)
         reset_url = f"http://localhost:3000/auth/reset-password?token={user.password_reset_token}"
         send_mail(
-            subject='Reset your password - Grupo 34',
-            message=f'Hi {user.first_name},\n\nYou requested to reset your password. Click the link below to set a new password:\n\n{reset_url}\n\nIf you did not request this, please ignore this email.\n\nThank you,\nGrupo 34 Team',
+            subject='Reset your password - Oaxaca',
+            message=f'Hi {user.first_name},\n\nYou requested to reset your password. Click the link below to set a new password:\n\n{reset_url}\n\nIf you did not request this, please ignore this email.\n\nThank you,\nOaxaca Team',
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[user.email],
             fail_silently=False,
@@ -442,8 +444,8 @@ class UserViewSet(viewsets.ModelViewSet):
     # Send verification email (appears in terminal)
     verification_url = f"http://localhost:3000/auth/verify-email?token={user.verification_token}"
     send_mail(
-        subject='Verify your email - Grupo 34',
-        message=f'Hi {user.first_name},\n\nPlease verify your email by clicking: {verification_url}\n\nThank you for joining Grupo 34!',
+        subject='Verify your email - Oaxaca',
+        message=f'Hi {user.first_name},\n\nPlease verify your email by clicking: {verification_url}\n\nThank you for joining Oaxaca!',
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[user.email],
         fail_silently=False,
@@ -667,3 +669,18 @@ def employee_sales(request):
         })
 
     return Response(employees)
+
+
+# Chatbase identity token endpoint
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def chatbot_token(request):
+    user = request.user
+    payload = {
+        'user_id': str(user.id),
+        'email': user.email,
+        'name': f'{user.first_name} {user.last_name}'.strip(),
+        'exp': datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=1),
+    }
+    token = jwt.encode(payload, settings.CHATBASE_IDENTITY_SECRET, algorithm='HS256')
+    return Response({'token': token})

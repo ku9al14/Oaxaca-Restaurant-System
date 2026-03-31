@@ -1,4 +1,4 @@
-# Team Project 34 - Grupo 34 Restaurant System
+# Team Project 34 - Oaxaca Restaurant System
 
 Full-stack restaurant ordering and management system with authentication, menu browsing, and order tracking.
 
@@ -8,7 +8,7 @@ Full-stack restaurant ordering and management system with authentication, menu b
 
 ## Project Overview
 
-**Grupo 34** is a modern restaurant web application that allows customers to browse menus, place orders, and manage their profiles. The system includes role-based authentication for customers, front-of-house staff, back-of-house staff, managers, and admins.
+**Oaxaca** is a modern restaurant web application that allows customers to browse menus, place orders, and manage their profiles. The system includes role-based authentication for customers, front-of-house staff, back-of-house staff, managers, and admins.
 
 ---
 

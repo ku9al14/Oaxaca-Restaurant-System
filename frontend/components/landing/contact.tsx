@@ -37,7 +37,7 @@ export function Contact() {
                   <h3 className="font-serif text-lg text-white mb-1">Reservations</h3>
                   <p className="font-sans text-white/70">
                     (555) 123-4567<br />
-                    reservations@grupo34.com
+                    reservations@oaxaca.com
                   </p>
                 </div>
               </div>

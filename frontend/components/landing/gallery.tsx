@@ -34,7 +34,7 @@ export function Gallery() {
           </h2>
           <p className="font-sans text-muted-foreground leading-relaxed">
             Every dish is crafted with care and presented with pride.
-            Take a glimpse at what awaits you at Grupo 34.
+            Take a glimpse at what awaits you at Oaxaca.
           </p>
         </div>
 

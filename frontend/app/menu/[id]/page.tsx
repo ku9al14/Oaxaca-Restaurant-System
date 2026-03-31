@@ -49,12 +49,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   try {
     const item = await fetchMenuItem(Number(id));
     return {
-      title: `${item.name} | Grupo 34 Menu`,
+      title: `${item.name} | Oaxaca Menu`,
       description: item.description,
     };
   } catch {
     return {
-      title: "Menu Item | Grupo 34",
+      title: "Menu Item | Oaxaca",
     };
   }
 }

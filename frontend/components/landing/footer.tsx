@@ -10,12 +10,12 @@ export function Footer() {
           <div className="flex items-center gap-3">
             <Image
               src="/images/logo.png"
-              alt="Grupo 34 Logo"
+              alt="Oaxaca Logo"
               width={50}
               height={50}
               className="object-contain"
             />
-            <span className="font-serif text-xl text-[#39204f]">Grupo 34</span>
+            <span className="font-serif text-xl text-[#39204f]">Oaxaca</span>
           </div>
 
           <nav className="flex flex-wrap justify-center gap-6">
@@ -60,7 +60,7 @@ export function Footer() {
 
         <div className="border-t border-[#39204f]/10 mt-8 pt-8 text-center">
           <p className="font-sans text-[#39204f]/50 text-sm">
-            &copy; {new Date().getFullYear()} Grupo 34. All rights reserved. Serving authentic Mexican cuisine since 1926.
+            &copy; {new Date().getFullYear()} Oaxaca. All rights reserved. Serving authentic Mexican cuisine since 1926.
           </p>
         </div>
       </div>

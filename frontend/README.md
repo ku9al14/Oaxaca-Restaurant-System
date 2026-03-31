@@ -1,4 +1,4 @@
-# Frontend - Grupo 34 Restaurant System
+# Frontend - Oaxaca Restaurant System
 
 Next.js 16 application for restaurant ordering system with authentication, menu browsing, and order management.
 

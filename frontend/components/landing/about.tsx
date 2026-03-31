@@ -31,7 +31,7 @@ export function About() {
               A Legacy of Authentic Flavors
             </h2>
             <p className="font-sans text-muted-foreground leading-relaxed mb-6">
-              Founded in 1926, Grupo 34 began as a humble family kitchen in the heart of Mexico. 
+              Founded in 1926, Oaxaca began as a humble family kitchen in the heart of Mexico. 
               Our founders believed that the best food comes from recipes passed down through 
               generations, made with love and the freshest ingredients.
             </p>

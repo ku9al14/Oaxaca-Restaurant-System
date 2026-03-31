@@ -138,8 +138,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Email configuration - console backend (prints to terminal)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-EMAIL_HOST_USER = 'noreply@grupo34.com'
-DEFAULT_FROM_EMAIL = 'Grupo 34 <noreply@grupo34.com>'
+EMAIL_HOST_USER = 'noreply@oaxaca.com'
+DEFAULT_FROM_EMAIL = 'Oaxaca <noreply@oaxaca.com>'
+
+# Chatbase chatbot identity verification
+CHATBASE_IDENTITY_SECRET = '3fn1zgsvz943mc3d8pa357lce30i8kaq'
 
 # REST Framework configuration
 REST_FRAMEWORK = {

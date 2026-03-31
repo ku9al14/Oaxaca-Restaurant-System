@@ -24,7 +24,7 @@ export function Hero() {
         <div className="max-w-3xl mx-auto">
           <Image
             src="/images/logo.png"
-            alt="Grupo 34 Logo"
+            alt="Oaxaca Logo"
             width={180}
             height={180}
             className="mx-auto mb-6 pointer-events-none"

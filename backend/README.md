@@ -1,4 +1,4 @@
-# Backend API - Grupo 34 Restaurant System
+# Backend API - Oaxaca Restaurant System
 
 Django REST Framework API for managing restaurant operations, menu items, orders, and user authentication....
 
@@ -276,7 +276,7 @@ Emails are printed to the **Django terminal** (console backend):
 - **Sign Up** → Email verification link
 - **Forgot Password** → Password reset link
 
-All emails sent from: `Grupo 34 <noreply@grupo34.com>`
+All emails sent from: `Oaxaca <noreply@oaxaca.com>`
 
 ---
 
